@@ -42,6 +42,8 @@ export default function useContabilidad() {
   const [movimientoEliminando, setMovimientoEliminando] = useState(null);
   const [eliminandoMovimiento, setEliminandoMovimiento] = useState(false);
   const [errorEliminarMovimiento, setErrorEliminarMovimiento] = useState("");
+  const [requierePermisoGmail, setRequierePermisoGmail] = useState(false);
+  const [requiereReconexionGmail, setRequiereReconexionGmail] = useState(false);
   const [respuesta, setRespuesta] = useState(null);
   const [bolsillos, setBolsillos] = useState([]);
   const [tarjetas, setTarjetas] = useState([]);
@@ -291,6 +293,8 @@ export default function useContabilidad() {
     if (!movimientoEliminando) return false;
     setEliminandoMovimiento(true);
     setErrorEliminarMovimiento("");
+    setRequierePermisoGmail(false);
+    setRequiereReconexionGmail(false);
     try {
       const gmail = referenciaGmailMovimiento(movimientoEliminando);
       if (gmail) {
@@ -308,6 +312,8 @@ export default function useContabilidad() {
       setRevisionMovimientos((revision) => revision + 1);
       return true;
     } catch (fallo) {
+      setRequierePermisoGmail(fallo?.requires_scope_authorization === true);
+      setRequiereReconexionGmail(fallo?.requires_reconnect === true);
       setErrorEliminarMovimiento(
         fallo?.message || "No se pudo eliminar el movimiento.",
       );
@@ -340,6 +346,10 @@ export default function useContabilidad() {
     eliminandoMovimiento,
     errorEliminarMovimiento,
     setErrorEliminarMovimiento,
+    requierePermisoGmail,
+    setRequierePermisoGmail,
+    requiereReconexionGmail,
+    setRequiereReconexionGmail,
     respuesta,
     setRespuesta,
     bolsillos,

@@ -19,9 +19,18 @@ import {
 import { moverCorreoAPapelera } from "../../features/correos/services/papeleraService";
 import { mesActual } from "../../features/contabilidad/utils/contabilidadHelpers";
 
+const { conectarGmailMock } = vi.hoisted(() => ({ conectarGmailMock: vi.fn() }));
+
 vi.mock("../../context/UsuarioActivoContext", () => ({
   useUsuarioActivo: () => ({
     usuario: { idUsuario: "usuario-prueba", nombre: "Ana Pérez" },
+  }),
+}));
+vi.mock("../../context/GmailContext", () => ({
+  useGmail: () => ({
+    gmailConectado: false,
+    cuentasGmail: [],
+    conectarGmail: conectarGmailMock,
   }),
 }));
 vi.mock("../../features/contabilidad/services/bolsillosService", () => ({
@@ -98,6 +107,7 @@ const MOVIMIENTOS = [
 beforeEach(() => {
   vi.clearAllMocks();
   moverCorreoAPapelera.mockResolvedValue({});
+  conectarGmailMock.mockResolvedValue({});
   eliminarMovimiento.mockResolvedValue({});
   listarBolsillos.mockResolvedValue(BOLSILLOS);
   listarMovimientos.mockResolvedValue(MOVIMIENTOS);
@@ -601,6 +611,33 @@ describe("PaginaDashboardContabilidad", () => {
           "FinApp necesita permiso para modificar tus correos.",
         ),
       ).toBeInTheDocument();
+      expect(eliminarMovimiento).not.toHaveBeenCalled();
+    });
+
+    it("ofrece autorizar gmail.modify desde la confirmación de Contabilidad", async () => {
+      preparar();
+      moverCorreoAPapelera.mockRejectedValue(
+        Object.assign(
+          new Error("FinApp necesita permiso para modificar tus correos."),
+          { requires_scope_authorization: true },
+        ),
+      );
+      const confirmacion = await abrirConfirmacion();
+
+      const usuario = userEvent.setup();
+      await usuario.click(
+        within(confirmacion).getByRole("button", {
+          name: "Autorizar permiso de Gmail",
+        }),
+      );
+
+      expect(conectarGmailMock).toHaveBeenCalledWith({
+        incluirModificar: true,
+        cuentaEsperadaId: "cuenta-1",
+      });
+      expect(await within(confirmacion).findByRole("status")).toHaveTextContent(
+        "Permiso autorizado. Confirma de nuevo",
+      );
       expect(eliminarMovimiento).not.toHaveBeenCalled();
     });
 

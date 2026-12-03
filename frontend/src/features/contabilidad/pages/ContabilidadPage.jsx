@@ -7,6 +7,7 @@
  * @usadoPor   App.jsx mediante la API pública de features/contabilidad
  */
 import { useState, useRef, useEffect } from "react";
+import { Link } from "react-router-dom";
 import ModalDetalleRegistro from "../../../components/domain/modales/ModalDetalleRegistro";
 import RespuestaMovimiento from "../components/feedback/RespuestaMovimiento";
 import ContabilidadHeader from "../components/headers/ContabilidadHeader";
@@ -65,6 +66,10 @@ export default function ContabilidadPage() {
     eliminandoMovimiento,
     errorEliminarMovimiento,
     setErrorEliminarMovimiento,
+    requierePermisoGmail,
+    setRequierePermisoGmail,
+    requiereReconexionGmail,
+    setRequiereReconexionGmail,
     respuesta,
     setRespuesta,
     bolsillos,
@@ -90,7 +95,41 @@ export default function ContabilidadPage() {
   const [sincronizandoApodos, setSincronizandoApodos] = useState(false);
   const [sincronizandoMovimientos, setSincronizandoMovimientos] = useState(false);
   const importacionHechaRef = useRef(false);
-  const { gmailConectado, cuentasGmail } = useGmail();
+  const { gmailConectado, cuentasGmail, conectarGmail } = useGmail();
+  const [autorizandoPermisoGmail, setAutorizandoPermisoGmail] = useState(false);
+  const [avisoPermisoGmail, setAvisoPermisoGmail] = useState("");
+  const gmailMovimientoAEliminar = referenciaGmailMovimiento(movimientoEliminando);
+
+  const autorizarPermisoMovimiento = async () => {
+    if (!gmailMovimientoAEliminar?.cuentaId || autorizandoPermisoGmail) return;
+    setAutorizandoPermisoGmail(true);
+    setAvisoPermisoGmail("");
+    setErrorEliminarMovimiento("");
+    try {
+      await conectarGmail({
+        incluirModificar: true,
+        cuentaEsperadaId: gmailMovimientoAEliminar.cuentaId,
+      });
+      setRequierePermisoGmail(false);
+      setAvisoPermisoGmail(
+        "Permiso autorizado. Confirma de nuevo para mover el correo y eliminar el movimiento.",
+      );
+    } catch (fallo) {
+      setErrorEliminarMovimiento(
+        fallo?.message || "No se pudo autorizar el permiso para modificar tus correos.",
+      );
+    } finally {
+      setAutorizandoPermisoGmail(false);
+    }
+  };
+
+  const prepararEliminacionMovimiento = (movimiento) => {
+    setErrorEliminarMovimiento("");
+    setRequierePermisoGmail(false);
+    setRequiereReconexionGmail(false);
+    setAvisoPermisoGmail("");
+    setMovimientoEliminando(movimiento);
+  };
 
   useEffect(() => {
     let vigente = true;
@@ -325,8 +364,7 @@ export default function ContabilidadPage() {
           setCrearMovimientoAbierto(true);
         }}
         alEliminarMovimiento={(movimiento) => {
-          setErrorEliminarMovimiento("");
-          setMovimientoEliminando(movimiento);
+          prepararEliminacionMovimiento(movimiento);
         }}
       />
       <DetalleBalanceModal
@@ -346,8 +384,7 @@ export default function ContabilidadPage() {
         }}
         alEliminar={() => {
           setMovimientoDetalle(null);
-          setErrorEliminarMovimiento("");
-          setMovimientoEliminando(movimientoDetalle);
+          prepararEliminacionMovimiento(movimientoDetalle);
         }}
       />
       <ModalCrearMovimientoContable
@@ -378,8 +415,7 @@ export default function ContabilidadPage() {
         movimientoEliminado={movimientoEliminadoBandeja}
         alEliminar={(movimiento) => {
           // La bandeja se mantiene abierta: al confirmar, la fila desaparece de la lista.
-          setErrorEliminarMovimiento("");
-          setMovimientoEliminando(movimiento);
+          prepararEliminacionMovimiento(movimiento);
         }}
       />
       <ModalDetalleRegistro
@@ -404,6 +440,29 @@ export default function ContabilidadPage() {
           mensaje={errorEliminarMovimiento}
           idBase="ContabilidadPage-errorEliminarMovimiento"
         />
+        {requierePermisoGmail && gmailMovimientoAEliminar?.cuentaId && (
+          <button
+            type="button"
+            onClick={autorizarPermisoMovimiento}
+            disabled={autorizandoPermisoGmail}
+            className="mb-4 inline-flex min-h-10 items-center rounded-lg bg-amber-600 px-4 text-sm font-medium text-white transition-colors hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {autorizandoPermisoGmail ? "Autorizando…" : "Autorizar permiso de Gmail"}
+          </button>
+        )}
+        {requiereReconexionGmail && (
+          <Link
+            to="/dashboard/configuracion"
+            className="mb-4 inline-flex min-h-10 items-center rounded-lg border border-amber-400 px-4 text-sm font-medium text-amber-900"
+          >
+            Reconectar Gmail en Configuración
+          </Link>
+        )}
+        {avisoPermisoGmail && (
+          <p role="status" className="mb-4 rounded-xl border border-emerald-primary/30 bg-emerald-primary/5 p-3 text-sm text-emerald-primary">
+            {avisoPermisoGmail}
+          </p>
+        )}
         <div className="flex justify-end gap-2">
           <button
             type="button"
