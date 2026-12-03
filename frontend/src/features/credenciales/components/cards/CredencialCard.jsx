@@ -7,6 +7,7 @@
  * @usadoPor   CredencialesPage
  */
 import { KeyRound, Pencil, Trash2 } from "lucide-react";
+import { Favicon } from "../../../../components/ui";
 
 export default function CredencialCard({
   credencial,
@@ -40,13 +41,24 @@ export default function CredencialCard({
             }}
             className="h-12 w-12 shrink-0 rounded-xl object-cover"
           />
+        ) : credencial.dominio ? (
+          <Favicon url={credencial.dominio} tamano={48} className="h-12 w-12" />
+        ) : (
+          <span
+            aria-hidden="true"
+            className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-emerald-primary/10 text-emerald-primary"
+          >
+            <KeyRound className="h-5 w-5" />
+          </span>
+        )}
+        {credencial.imagen ? (
+          <span
+            aria-hidden="true"
+            className="hidden h-12 w-12 shrink-0 place-items-center rounded-xl bg-emerald-primary/10 text-emerald-primary"
+          >
+            <KeyRound className="h-5 w-5" />
+          </span>
         ) : null}
-        <span
-          aria-hidden="true"
-          className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-emerald-primary/10 text-emerald-primary ${credencial.imagen ? "hidden" : ""}`}
-        >
-          <KeyRound className="h-5 w-5" />
-        </span>
         <span className="min-w-0 flex-1">
           <span className="block break-all font-semibold leading-snug text-bg-dark sm:truncate" title={nombre}>
             {nombre}

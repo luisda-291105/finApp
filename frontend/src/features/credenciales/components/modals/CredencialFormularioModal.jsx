@@ -8,7 +8,8 @@
  */
 import { useEffect, useRef, useState } from "react";
 import FocusTrap from "focus-trap-react";
-import { Eye, EyeOff, ImagePlus, X } from "lucide-react";
+import { Eye, EyeOff, X } from "lucide-react";
+import { Favicon } from "../../../../components/ui";
 import { useCierreConEsc } from "../../../../hooks/useCierreConEsc";
 import { useRetornoDeFoco } from "../../../../hooks/useRetornoDeFoco";
 
@@ -187,7 +188,12 @@ export default function CredencialFormularioModal({
                 {valores.imagen ? (
                   <img src={valores.imagen} alt="Vista previa de la imagen" className="h-14 w-14 rounded-xl border border-border-line object-cover" />
                 ) : (
-                  <span aria-label="Sin imagen seleccionada" className="grid h-14 w-14 place-items-center rounded-xl bg-emerald-primary/10 text-emerald-primary"><ImagePlus className="h-6 w-6" aria-hidden="true" /></span>
+                  <Favicon
+                    url={valores.dominio || valores.ip}
+                    tamano={56}
+                    alt="Favicon del sitio"
+                    className="h-14 w-14"
+                  />
                 )}
                 <div className="flex flex-wrap gap-2">
                   <label className="inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-border-line px-3 text-sm font-medium hover:bg-black/5 focus-within:ring-2 focus-within:ring-emerald-primary">
