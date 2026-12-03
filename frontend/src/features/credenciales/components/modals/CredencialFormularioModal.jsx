@@ -12,6 +12,7 @@ import { Eye, EyeOff, X } from "lucide-react";
 import { Favicon } from "../../../../components/ui";
 import { useCierreConEsc } from "../../../../hooks/useCierreConEsc";
 import { useRetornoDeFoco } from "../../../../hooks/useRetornoDeFoco";
+import { generarNombreDesdeDominio } from "../../utils/generarNombreDesdeDominio";
 
 const MAX_IMAGEN_BYTES = 2 * 1024 * 1024;
 const TIPOS_IMAGEN = ["image/png", "image/jpeg", "image/gif", "image/webp"];
@@ -42,6 +43,7 @@ export default function CredencialFormularioModal({
   alGuardar,
 }) {
   const panelRef = useRef(null);
+  const nombreGeneradoRef = useRef("");
   const [valores, setValores] = useState({ nombre: "", dominio: "", ip: "", usuario: "", contrasena: "", imagen: "" });
   const [error, setError] = useState("");
   const [guardando, setGuardando] = useState(false);
@@ -62,6 +64,7 @@ export default function CredencialFormularioModal({
     setError("");
     setMostrarContrasena(false);
     setCambiosPendientes(false);
+    nombreGeneradoRef.current = "";
   }, [abierto, credencial]);
 
   const cerrar = () => {
@@ -77,6 +80,20 @@ export default function CredencialFormularioModal({
 
   const cambiar = (campo, valor) => {
     setValores((actuales) => ({ ...actuales, [campo]: valor }));
+    if (campo === "nombre") nombreGeneradoRef.current = "";
+    setCambiosPendientes(true);
+  };
+
+  const cambiarDominio = (dominio) => {
+    setValores((actuales) => {
+      const nombreActual = actuales.nombre.trim();
+      const puedeSugerir = !nombreActual || nombreActual === nombreGeneradoRef.current;
+      if (!puedeSugerir) return { ...actuales, dominio };
+
+      const nombreGenerado = generarNombreDesdeDominio(dominio);
+      nombreGeneradoRef.current = nombreGenerado;
+      return { ...actuales, dominio, nombre: nombreGenerado };
+    });
     setCambiosPendientes(true);
   };
 
@@ -215,7 +232,8 @@ export default function CredencialFormularioModal({
             </div>
             <div>
               <label htmlFor="credencial-dominio" className="mb-1 block text-sm font-medium">Dominio <span className="font-normal text-slate-text">(opcional)</span></label>
-              <input id="credencial-dominio" value={valores.dominio} onChange={(evento) => cambiar("dominio", evento.target.value)} maxLength={255} autoComplete="url" placeholder="Ej. servidor.example.com" className="min-h-12 w-full rounded-xl border border-border-line bg-white px-4 text-bg-dark outline-none focus:border-emerald-primary focus:ring-2 focus:ring-emerald-primary/20" />
+              <input id="credencial-dominio" value={valores.dominio} onChange={(evento) => cambiarDominio(evento.target.value)} maxLength={255} autoComplete="url" placeholder="Ej. servidor.example.com" className="min-h-12 w-full rounded-xl border border-border-line bg-white px-4 text-bg-dark outline-none focus:border-emerald-primary focus:ring-2 focus:ring-emerald-primary/20" />
+              <p className="mt-1 text-xs text-slate-text">El nombre se sugiere desde el dominio y puedes cambiarlo.</p>
             </div>
             <div>
               <label htmlFor="credencial-ip" className="mb-1 block text-sm font-medium">IP <span className="font-normal text-slate-text">(opcional)</span></label>
