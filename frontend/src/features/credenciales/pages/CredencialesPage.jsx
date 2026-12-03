@@ -150,7 +150,9 @@ export default function CredencialesPage() {
     for (const fila of filas) {
       try {
         await guardarCredencial({
-          recurso: fila.recurso,
+          nombre: fila.nombre || "",
+          dominio: fila.dominio || "",
+          ip: fila.ip || "",
           usuario: fila.usuario,
           contrasena: fila.contrasena || null,
           imagen: null,
@@ -171,6 +173,9 @@ export default function CredencialesPage() {
       actualizarProgreso(indice + 1, credencialesParaExportar.length);
       const respuesta = await revelarContrasena(credencial.idCredencial);
       filas.push({
+        nombre: credencial.nombre || (!credencial.dominio && !credencial.ip ? credencial.recurso : ""),
+        dominio: credencial.dominio || "",
+        ip: credencial.ip || "",
         recurso: credencial.recurso || "",
         usuario: credencial.usuario || "",
         contrasena: String(respuesta?.contrasena ?? ""),

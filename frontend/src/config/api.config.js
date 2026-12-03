@@ -43,6 +43,10 @@ export const ENDPOINTS = {
     porUsuario: "/tarjeta/usuario",
     porId: "/tarjeta/id",
   },
+  credencial: {
+    base: "/credencial",
+    buscar: "/credencial/buscar",
+  },
   fuente: {
     base: "/fuente",
     porUsuario: "/fuente/usuario",

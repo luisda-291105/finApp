@@ -83,6 +83,7 @@ export default function DashboardDrawer({
       ["/dashboard/correos", "Correos"],
       ["/dashboard/contabilidad", "Contabilidad"],
       ["/dashboard/almacenamiento", "Almacenamiento"],
+      ["/dashboard/contrasenas", "Contraseñas"],
     ].find(([ruta]) =>
       ruta === "/dashboard"
         ? location.pathname === ruta

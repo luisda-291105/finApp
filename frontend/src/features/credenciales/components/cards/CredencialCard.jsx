@@ -14,7 +14,10 @@ export default function CredencialCard({
   alEditar,
   alEliminar,
 }) {
-  const nombre = credencial.recurso || "Recurso sin nombre";
+  const nombre = credencial.nombre || credencial.recurso || credencial.dominio || credencial.ip || "Recurso sin nombre";
+  const referencias = [credencial.dominio, credencial.ip]
+    .filter((valor) => valor && valor !== nombre)
+    .join(" · ");
 
   return (
     <article className="glass-card flex min-w-0 flex-col items-stretch gap-3 rounded-2xl p-4 shadow-sm transition-shadow hover:shadow-md sm:flex-row sm:items-center sm:gap-4 xl:gap-2 xl:p-3">
@@ -48,6 +51,7 @@ export default function CredencialCard({
           <span className="block break-all font-semibold leading-snug text-bg-dark sm:truncate" title={nombre}>
             {nombre}
           </span>
+          {referencias && <span className="mt-1 block break-all text-xs leading-snug text-slate-text sm:truncate">{referencias}</span>}
           <span className="mt-1 block break-all text-sm leading-snug text-slate-text sm:truncate">
             Usuario: {credencial.usuario || "Sin usuario asociado"}
           </span>

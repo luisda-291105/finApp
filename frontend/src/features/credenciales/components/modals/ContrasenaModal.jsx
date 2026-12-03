@@ -46,7 +46,11 @@ export default function ContrasenaModal({
       setAvisoCopia(`No se pudo copiar ${campo.toLowerCase()}.`);
     }
   };
-  const nombre = credencial?.recurso || "Credencial";
+  const nombre = credencial?.nombre || credencial?.recurso || credencial?.dominio || credencial?.ip || "Credencial";
+  const identificadores = [
+    credencial?.dominio && credencial.dominio !== nombre ? `Dominio: ${credencial.dominio}` : "",
+    credencial?.ip && credencial.ip !== nombre ? `IP: ${credencial.ip}` : "",
+  ].filter(Boolean);
   return (
     <div className="modal-overlay-dashboard z-[100] flex items-end justify-center bg-bg-dark/70 p-0 sm:items-center sm:p-4" onClick={(evento) => evento.target === evento.currentTarget && cerrar()}>
       <FocusTrap focusTrapOptions={opcionesTrampa(panelRef)}>
@@ -57,6 +61,7 @@ export default function ContrasenaModal({
               {credencial?.imagen ? <img src={credencial.imagen} alt={`Imagen de ${nombre}`} onError={(evento) => { evento.currentTarget.hidden = true; }} className="h-20 w-20 rounded-2xl border border-border-line object-cover shadow-sm" /> : <div aria-hidden="true" className="grid h-20 w-20 place-items-center rounded-2xl bg-emerald-primary/10 text-emerald-primary"><Globe className="h-8 w-8" /></div>}
               <p className="mt-5 text-sm font-medium text-emerald-primary">Recurso guardado</p>
               <h2 id="credencial-secreto-titulo" className="mt-1 w-full break-all font-display text-xl font-semibold">{nombre}</h2>
+              {identificadores.map((identificador) => <p key={identificador} className="mt-1 w-full break-all text-sm text-slate-text">{identificador}</p>)}
             </header>
             <div className="min-w-0 space-y-3 pt-1 sm:pt-8">
               <div className="flex items-center gap-3 rounded-2xl bg-white px-5 py-4">

@@ -1,5 +1,5 @@
 /**
- * @uso        Contenido compartido de navegación: 7 enlaces y avatar → modal
+ * @uso        Contenido compartido de navegación: 9 enlaces y avatar → modal
  * @funciones  SidebarNavContenido({ alAbrirUserModal, colapsada, avatarSeparado })
  * @datos      7 NavLink fijos + avatar con el usuario activo de UsuarioActivoContext (nombre,
  *             iniciales derivadas y correo «No registrado»)
@@ -18,6 +18,7 @@ import {
   Wallet,
   Repeat,
   HardDrive,
+  KeyRound,
 } from "lucide-react";
 import { useUsuarioActivo } from "../../context/UsuarioActivoContext";
 import clsx from "clsx";
@@ -50,7 +51,7 @@ function calcularIniciales(nombre) {
 /**
  * SidebarNavContenido
  * Componente stateless que renderiza la navegación compartida del dashboard:
- * 7 enlaces con icono + etiqueta, contexto de ubicación, separador y avatar de usuario que abre el modal.
+ * 9 enlaces con icono + etiqueta, contexto de ubicación, separador y avatar de usuario que abre el modal.
  * No gestiona navegación propia (delega a NavLink) ni estado.
  * Cuando `colapsada=true`, oculta las etiquetas de texto de los enlaces.
  * Con `avatarSeparado=true`, renderiza el avatar como bloque hermano de la navegación
@@ -108,6 +109,11 @@ export default function SidebarNavContenido({
       ruta: "/dashboard/almacenamiento",
       icono: HardDrive,
       etiqueta: "Almacenamiento",
+    },
+    {
+      ruta: "/dashboard/contrasenas",
+      icono: KeyRound,
+      etiqueta: "Contraseñas",
     },
   ];
 
