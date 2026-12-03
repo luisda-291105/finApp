@@ -50,7 +50,7 @@ export default function ContrasenaModal({
   return (
     <div className="modal-overlay-dashboard z-[100] flex items-end justify-center bg-bg-dark/70 p-0 sm:items-center sm:p-4" onClick={(evento) => evento.target === evento.currentTarget && cerrar()}>
       <FocusTrap focusTrapOptions={opcionesTrampa(panelRef)}>
-        <section ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="credencial-secreto-titulo" tabIndex={-1} className="glass-surface modal-sheet-mobile relative mb-[var(--bottom-nav-alto)] w-full max-w-3xl rounded-t-[1.75rem] border border-border-line/30 bg-bg-cream/95 p-5 text-bg-dark shadow-xl outline-none sm:mb-0 sm:rounded-3xl sm:p-7">
+        <section ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="credencial-secreto-titulo" tabIndex={-1} className="glass-surface modal-sheet-mobile relative mb-[var(--bottom-nav-alto)] max-h-[calc(100dvh-var(--bottom-nav-alto))] w-full max-w-3xl overflow-y-auto rounded-t-[1.75rem] border border-border-line/30 bg-bg-cream/95 p-5 text-bg-dark shadow-xl outline-none sm:mb-0 sm:rounded-3xl sm:p-7 md:max-w-4xl lg:max-w-5xl xl:max-w-6xl">
           <button type="button" onClick={cerrar} aria-label="Cerrar consulta de contraseña" className="absolute right-3 top-3 z-10 grid h-11 w-11 place-items-center rounded-full text-slate-text hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary sm:right-4 sm:top-4"><X className="h-5 w-5" aria-hidden="true" /></button>
           <div className="grid gap-6 sm:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] sm:gap-8">
             <header className="flex flex-col items-center justify-center rounded-2xl border border-border-line bg-white p-6 text-center sm:min-h-64">

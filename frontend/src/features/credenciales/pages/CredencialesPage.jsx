@@ -228,7 +228,7 @@ export default function CredencialesPage() {
           </div>
         )}
         {!cargando && !error && credenciales.length > 0 && (
-          <ul aria-label="Credenciales guardadas" className="grid min-w-0 gap-3 lg:grid-cols-2">
+          <ul aria-label="Credenciales guardadas" className="grid min-w-0 gap-3 lg:grid-cols-2 xl:grid-cols-4">
             {credenciales.map((credencial) => (
               <li key={credencial.idCredencial} className="min-w-0">
                 <CredencialCard
