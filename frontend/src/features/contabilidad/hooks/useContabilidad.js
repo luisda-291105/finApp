@@ -17,7 +17,8 @@ import {
 } from "../services/movimientosService";
 import { obtenerTarjetasPorUsuario } from "../../tarjetas/services/tarjetasService";
 import { moverCorreoAPapelera } from "../../correos/services/papeleraService";
-import { mesActual, referenciaGmailMovimiento } from "../utils/contabilidadHelpers";
+import { referenciaGmailMovimiento } from "../utils/contabilidadHelpers";
+import { useMesActual } from "./useMesActual";
 
 const listaDe = (respuesta) =>
   Array.isArray(respuesta)
@@ -27,6 +28,7 @@ const listaDe = (respuesta) =>
 export default function useContabilidad() {
   const navigate = useNavigate();
   const { usuario } = useUsuarioActivo();
+  const claveMesActual = useMesActual();
   const [movimientos, setMovimientos] = useState([]);
   const [filtroMovimiento, setFiltroMovimiento] = useState("TODOS");
   const [cargandoMovimientos, setCargandoMovimientos] = useState(false);
@@ -213,7 +215,7 @@ export default function useContabilidad() {
       };
     }
     setCargandoResumenMensual(true);
-    obtenerResumenGlobal(mesActual())
+    obtenerResumenGlobal(claveMesActual)
       .then((data) => {
         if (vigente) setResumenMensual(data);
       })
@@ -226,7 +228,7 @@ export default function useContabilidad() {
     return () => {
       vigente = false;
     };
-  }, [usuario?.idUsuario, revisionMovimientos]);
+  }, [usuario?.idUsuario, revisionMovimientos, claveMesActual]);
 
   useEffect(() => {
     if (respuesta?.tipo !== "exito") return undefined;

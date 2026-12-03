@@ -21,10 +21,10 @@ import {
   etiquetaTipo,
   formatoFecha,
   formatoMoneda,
-  mesActual,
   obtenerOrigenes,
   agruparPorAnioYMes,
 } from "../../utils/contabilidadHelpers";
+import { useMesActual } from "../../hooks/useMesActual";
 import { listarMovimientos } from "../../services/movimientosService";
 import { AlertaGlobal } from "../../../../features/error";
 import {
@@ -158,7 +158,7 @@ export default function DetalleBolsilloModal({
     : movimientos;
 
   const reciente = listaMovimientos[0];
-  const claveMesActual = useMemo(() => mesActual(), []);
+  const claveMesActual = useMesActual();
   const totalMesActual = totalMesDe(bolsillo?.idBolsillo);
   const totalMovimientos = useMemo(
     () =>

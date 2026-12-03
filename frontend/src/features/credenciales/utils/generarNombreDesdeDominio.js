@@ -1,6 +1,6 @@
 /**
  * @uso        Proponer un nombre legible a partir del dominio de una credencial
- * @funciones  generarNombreDesdeDominio(dominio)
+ * @funciones  generarNombreDesdeDominio(dominio), normalizarNombreCredencial(nombre)
  * @datos      Dominio o URL introducida en el formulario
  * @eventos    N/A
  * @estados    N/A
@@ -12,7 +12,7 @@ const SUFIJOS_COMPUESTOS = new Set([
 ]);
 
 /**
- * Extrae la etiqueta registrable más probable y la convierte en un nombre editable.
+ * Extrae la etiqueta registrable más probable como nombre hasta el primer punto.
  * @param {string} dominio dominio o URL
  * @returns {string} nombre sugerido, o cadena vacía si no puede inferirse
  */
@@ -39,9 +39,19 @@ export function generarNombreDesdeDominio(dominio) {
   const etiqueta = partes[partes.length - (SUFIJOS_COMPUESTOS.has(sufijo) ? 3 : 2)];
   if (!etiqueta || /^\d+$/.test(etiqueta)) return "";
 
-  return etiqueta
-    .split("-")
-    .filter(Boolean)
-    .map((palabra) => palabra.charAt(0).toLocaleUpperCase() + palabra.slice(1))
-    .join(" ");
+  return etiqueta.toLowerCase();
+}
+
+/**
+ * Conserva solo el nombre anterior al primer punto, ignorando prefijos web comunes.
+ * @param {string} nombre texto escrito o pegado en el campo Nombre
+ * @returns {string} nombre sin protocolo, www ni dominio después del primer punto
+ */
+export function normalizarNombreCredencial(nombre) {
+  const original = String(nombre ?? "").trim();
+  const sinPrefijos = original
+    .replace(/^https?:\/\//i, "")
+    .replace(/^www\./i, "");
+  const nombreCorto = sinPrefijos.split(/[./?#]/, 1)[0].trim();
+  return nombreCorto || original;
 }

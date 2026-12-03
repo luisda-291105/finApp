@@ -3,9 +3,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   consultarCorreosDeFuentes,
   consultarEstadoCorreos,
+  reintentarErroresCorreos,
 } from "../../../../features/correos/services/correosService";
 import { obtenerFuentesPorUsuario } from "../../../../services/fuenteServicio";
 import { invalidarCacheConsultasGmail } from "../../../../services/gmailServicio";
+import { listarMovimientos } from "../../../../features/contabilidad/services/movimientosService";
 import { useCorreos } from "../../../../features/correos/hooks/useCorreos";
 
 const gmail = vi.hoisted(() => {
@@ -47,7 +49,15 @@ vi.mock("../../../../features/correos/services/correosService", () => ({
   consultarCorreosDeFuente: vi.fn(),
   consultarCorreosDeFuentes: vi.fn(),
   consultarEstadoCorreos: vi.fn(),
+  reintentarErroresCorreos: vi.fn(),
 }));
+
+vi.mock(
+  "../../../../features/contabilidad/services/movimientosService",
+  () => ({
+    listarMovimientos: vi.fn(),
+  }),
+);
 
 const FUENTE_A = {
   idFuente: "fuente-a",
@@ -65,7 +75,9 @@ const FUENTE_B = {
 beforeEach(() => {
   vi.clearAllMocks();
   obtenerFuentesPorUsuario.mockResolvedValue([FUENTE_A, FUENTE_B]);
+  listarMovimientos.mockResolvedValue([]);
   consultarEstadoCorreos.mockResolvedValue({ en_espera: 0, procesando: 0 });
+  reintentarErroresCorreos.mockResolvedValue({ reintentadas: 1 });
   consultarCorreosDeFuentes.mockImplementation(async (cuentaId, fuentes) =>
     fuentes.map((fuente) => [
       fuente.idFuente,
@@ -121,5 +133,28 @@ describe("useCorreos · consulta por cuenta", () => {
     expect(invalidarCacheConsultasGmail).toHaveBeenCalledTimes(1);
     expect(obtenerFuentesPorUsuario).toHaveBeenCalledTimes(2);
     expect(consultarCorreosDeFuentes).toHaveBeenCalledTimes(consultasPrevias + 2);
+  });
+
+  it("reintenta solo las cuentas que informan errores terminales", async () => {
+    consultarEstadoCorreos.mockImplementation(async (cuentaId) => ({
+      en_espera: 0,
+      procesando: 0,
+      errores: cuentaId === "cuenta-a" ? 2 : 0,
+      correo: `${cuentaId}@ejemplo.test`,
+      estado_sincronizacion:
+        cuentaId === "cuenta-a" ? "REQUIERE_ATENCION" : "AL_DIA",
+    }));
+    const { result } = renderHook(() => useCorreos());
+
+    await waitFor(() => expect(result.current.estadoCorreos.errores).toBe(2));
+    expect(result.current.estadoCorreos.cuentasConError).toEqual([
+      expect.objectContaining({ cuentaId: "cuenta-a", errores: 2 }),
+    ]);
+    await act(async () => {
+      await result.current.reintentarErroresDeSincronizacion();
+    });
+
+    expect(reintentarErroresCorreos).toHaveBeenCalledTimes(1);
+    expect(reintentarErroresCorreos).toHaveBeenCalledWith("cuenta-a");
   });
 });

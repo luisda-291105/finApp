@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { agruparFuentesPorCuenta } from "../../../../features/correos/utils/correoHelpers";
+import {
+  FILTROS_TIPO_MOVIMIENTO,
+  agruparFuentesPorCuenta,
+  coincideCategoria,
+  coincideTipoMovimiento,
+  esCorreoContable,
+  mapaMovimientosPorCorreo,
+  tipoMovimientoCorreo,
+} from "../../../../features/correos/utils/correoHelpers";
 
 const CUENTAS = [
   { id: "cuenta-a", email: "a@ejemplo.test" },
@@ -91,5 +99,99 @@ describe("agruparFuentesPorCuenta", () => {
   it("no devuelve grupos sin cuentas Gmail", () => {
     expect(agruparFuentesPorCuenta([FUENTE_A], [], "cuenta-a")).toEqual([]);
     expect(agruparFuentesPorCuenta(null, null, null)).toEqual([]);
+  });
+});
+
+describe("clasificación y filtros de correos contables", () => {
+  it("expone los filtros Todos, Gastos, Ingresos, Por revisar y Ahorros", () => {
+    expect(FILTROS_TIPO_MOVIMIENTO.map((item) => item.valor)).toEqual([
+      "TODOS",
+      "GASTO",
+      "INGRESO",
+      "POR_REVISAR",
+      "AHORRO",
+    ]);
+  });
+
+  it("prioriza los movimientos reales de Contabilidad para clasificar gasto, ingreso, por revisar y ahorros", () => {
+    const mapa = mapaMovimientosPorCorreo([
+      {
+        origenTipo: "GMAIL",
+        origenId: "12:msg-gasto",
+        tipo: "GASTO",
+        estadoRevision: "CONFIRMADO",
+      },
+      {
+        origenTipo: "GMAIL",
+        origenId: "12:msg-ingreso",
+        tipo: "INGRESO",
+        estadoRevision: "CONFIRMADO",
+      },
+      {
+        origenTipo: "GMAIL",
+        origenId: "12:msg-revisar",
+        tipo: "GASTO",
+        estadoRevision: "POR_REVISAR",
+      },
+      {
+        origenTipo: "GMAIL",
+        origenId: "12:msg-ahorro",
+        tipo: "AHORRO",
+        estadoRevision: "CONFIRMADO",
+      },
+    ]);
+
+    const correoAhorro = {
+      id: "msg-ahorro",
+      cuentaGmailId: 12,
+      asunto: "Movimiento registrado",
+      fragmento: "Transferencia interna",
+      esContable: false,
+    };
+    const correoRevisar = {
+      id: "msg-revisar",
+      cuentaGmailId: 12,
+      asunto: "Factura de compra",
+      esContable: true,
+    };
+
+    expect(esCorreoContable(correoAhorro, mapa)).toBe(true);
+    expect(coincideCategoria(correoAhorro, "CONTABLES", mapa)).toBe(true);
+    expect(tipoMovimientoCorreo(correoAhorro, mapa)).toBe("AHORRO");
+    expect(tipoMovimientoCorreo(correoRevisar, mapa)).toBe("POR_REVISAR");
+    expect(
+      tipoMovimientoCorreo({ id: "msg-gasto", cuentaGmailId: 12 }, mapa),
+    ).toBe("GASTO");
+    expect(
+      tipoMovimientoCorreo({ id: "msg-ingreso", cuentaGmailId: 12 }, mapa),
+    ).toBe("INGRESO");
+  });
+
+  it("usa palabras clave como respaldo para ahorros, ingresos, gastos y por revisar", () => {
+    const ahorro = {
+      id: "k-ahorro",
+      asunto: "Aporte a tu bolsillo de ahorros",
+      esContable: true,
+    };
+    const ingreso = {
+      id: "k-ingreso",
+      asunto: "Abono de nómina",
+      esContable: true,
+    };
+    const gasto = {
+      id: "k-gasto",
+      asunto: "Factura de servicio",
+      esContable: true,
+    };
+    const revisar = {
+      id: "k-revisar",
+      asunto: "Extracto bancario mensual",
+      esContable: true,
+    };
+
+    expect(coincideTipoMovimiento(ahorro, "AHORRO")).toBe(true);
+    expect(coincideTipoMovimiento(ingreso, "INGRESO")).toBe(true);
+    expect(coincideTipoMovimiento(gasto, "GASTO")).toBe(true);
+    expect(coincideTipoMovimiento(revisar, "POR_REVISAR")).toBe(true);
   });
 });

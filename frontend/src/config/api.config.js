@@ -69,6 +69,8 @@ export const ENDPOINTS = {
     callback: "/api/gmail/callback",
     conexion: "/api/gmail/conexion",
     cuentas: "/api/gmail/cuentas",
+    estadoCuenta: "/api/gmail/cuentas/{cuentaId}/estado",
+    reintentarErroresCuenta: "/api/gmail/cuentas/{cuentaId}/reintentar-errores",
     suscripciones: "/api/gmail/suscripciones",
     movimientosNotificaciones: "/api/gmail/movimientos/notificaciones",
     papelera: "/api/gmail/cuentas/{cuentaId}/papelera",

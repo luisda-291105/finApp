@@ -38,6 +38,8 @@ export default function BandejaNotificacionesModal({
   sincronizando,
   errorSincronizacion,
   estadoCorreos,
+  reintentandoErrores = false,
+  alReintentarErrores,
 }) {
   const [idNotificacionSeleccionada, setIdNotificacionSeleccionada] =
     useState(null);
@@ -105,20 +107,47 @@ export default function BandejaNotificacionesModal({
                   Actualizando correos…{" "}
                   {estadoCorreos.enEspera + estadoCorreos.procesando} en espera
                 </p>
+              ) : estadoCorreos.requiereAtencion ? (
+                <p className="text-sm font-medium text-red-700">
+                  Atención requerida en la sincronización de Gmail.
+                </p>
               ) : (
                 <p className="text-sm font-medium text-bg-dark">
                   Correos al día.
                 </p>
               )}
               {estadoCorreos.errores > 0 && (
-                <p className="mt-1 text-sm text-red-700">
-                  {estadoCorreos.errores} correo
-                  {estadoCorreos.errores === 1 ? "" : "s"} con error de
-                  sincronización.
-                  {estadoCorreos.ultimoError
-                    ? ` ${estadoCorreos.ultimoError}`
-                    : ""}
-                </p>
+                <div className="mt-2 space-y-2">
+                  <ul className="space-y-1 text-sm text-red-700">
+                    {(estadoCorreos.cuentasConError || []).map((cuenta) => (
+                      <li key={cuenta.cuentaId} className="break-words">
+                        <span className="font-medium">{cuenta.correo}:</span>{" "}
+                        {cuenta.errores} correo{cuenta.errores === 1 ? "" : "s"}
+                        {cuenta.ultimoError ? ` · ${cuenta.ultimoError}` : ""}
+                      </li>
+                    ))}
+                    {(!estadoCorreos.cuentasConError ||
+                      estadoCorreos.cuentasConError.length === 0) && (
+                      <li>
+                        {estadoCorreos.errores} correo
+                        {estadoCorreos.errores === 1 ? "" : "s"} con error de sincronización.
+                        {estadoCorreos.ultimoError ? ` ${estadoCorreos.ultimoError}` : ""}
+                      </li>
+                    )}
+                  </ul>
+                  <button
+                    type="button"
+                    onClick={alReintentarErrores}
+                    disabled={reintentandoErrores}
+                    className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-red-300 px-3 text-sm font-medium text-red-700 hover:bg-red-50 disabled:cursor-wait disabled:opacity-60"
+                  >
+                    <RefreshCw
+                      className={`h-4 w-4 ${reintentandoErrores ? "animate-spin" : ""}`}
+                      aria-hidden="true"
+                    />
+                    {reintentandoErrores ? "Reintentando…" : "Reintentar errores"}
+                  </button>
+                </div>
               )}
               {estadoCorreos.ultimaSincronizacion && (
                 <p className="mt-1 text-xs text-slate-text">

@@ -72,6 +72,23 @@ describe("httpServicio", () => {
     expect(espiaError).not.toHaveBeenCalled();
   });
 
+  it("preserva los datos del 409 de duplicado sin registrarlo como fallo de consola", async () => {
+    const datos = {
+      codigo: "CASI_DUPLICADO",
+      mensaje: "Hay una credencial similar.",
+      diferencias: ["IP"],
+      duplicados: [],
+    };
+    fetch.mockResolvedValue(crearRespuesta({ status: 409, cuerpo: datos }));
+
+    await expect(crear("/credencial", {})).rejects.toMatchObject({
+      message: "Hay una credencial similar.",
+      status: 409,
+      datos,
+    });
+    expect(espiaError).not.toHaveBeenCalled();
+  });
+
   it("lanza el mensaje del backend cuando actualizar recibe 500", async () => {
     fetch.mockResolvedValue(
       crearRespuesta({

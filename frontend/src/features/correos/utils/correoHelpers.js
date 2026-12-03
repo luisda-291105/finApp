@@ -1,6 +1,6 @@
 /**
  * @uso        Transformaciones y filtros puros de los datos de correo
- * @funciones  extraerLista, normalizarDireccion, quitarFuentesDuplicadas, fechaLegible, coincideCategoria, coincideTipoMovimiento, tipoMovimientoCorreo, coincideDestino, combinarTarjetasCorreo, agruparFuentesPorCuenta
+ * @funciones  extraerLista, normalizarDireccion, quitarFuentesDuplicadas, fechaLegible, mapaMovimientosPorCorreo, esCorreoContable, coincideCategoria, coincideTipoMovimiento, tipoMovimientoCorreo, coincideDestino, combinarTarjetasCorreo, agruparFuentesPorCuenta
  * @datos      Respuestas de fuente, cuentas Gmail y mensajes
  * @eventos    Ninguno
  * @estados    Ninguno
@@ -18,11 +18,13 @@ export const CATEGORIAS_CORREO = [
   { id: "OTROS", etiqueta: "Otros" },
 ];
 
-/** Filtros de tipo de movimiento: mismo vocabulario que contabilidad (TIPOS_BASE) sin AHORRO, que nunca se deriva de correos. */
+/** Filtros de tipo contable para correos: gasto, ingreso, por revisar y ahorros. */
 export const FILTROS_TIPO_MOVIMIENTO = [
   { valor: "TODOS", etiqueta: "Todos" },
-  { valor: "INGRESO", etiqueta: "Ingresos" },
   { valor: "GASTO", etiqueta: "Gastos" },
+  { valor: "INGRESO", etiqueta: "Ingresos" },
+  { valor: "POR_REVISAR", etiqueta: "Por revisar" },
+  { valor: "AHORRO", etiqueta: "Ahorros" },
 ];
 
 export function extraerLista(respuesta) {
@@ -81,21 +83,107 @@ export function fechaLegible(fecha) {
   }).format(instante);
 }
 
-export function coincideCategoria(correo, categoria) {
+const PATRON_AHORRO =
+  /ahorro|ahorros|bolsillo|alcancia|cdat|fiducuenta|savings/;
+const PATRON_POR_REVISAR =
+  /por revisar|pendiente de revisar|pendiente por revisar/;
+const PATRON_INGRESO =
+  /nomina|salario|abono|consignacion|deposito|transferencia recibida|ingreso|reembolso|devolucion|income|payroll|refund|credited/;
+const PATRON_GASTO =
+  /compra|compras|factura|recibo|pago|pagaste|cobro|debito|retiro|retiraste|consumo|suscrip|subscription|invoice|receipt|payment|purchase|category.?purchases|cargo|transferiste|transferencia/;
+
+function claveMovimientoGmail(correo) {
+  const mensajeId = String(correo?.id || "").trim();
+  if (!mensajeId) return { exacta: "", respaldo: "" };
+  const cuentaId = String(correo?.cuentaGmailId || "").trim();
+  return {
+    exacta: cuentaId ? `${cuentaId}:${mensajeId}` : "",
+    respaldo: mensajeId,
+  };
+}
+
+function normalizarTipoDesdeMovimiento(movimiento) {
+  if (!movimiento) return null;
+  const estado = String(movimiento.estadoRevision || "")
+    .trim()
+    .toUpperCase();
+  const tipo = String(movimiento.tipo || "")
+    .trim()
+    .toUpperCase();
+  if (estado === "POR_REVISAR" || tipo === "POR_REVISAR") return "POR_REVISAR";
+  if (tipo === "AHORRO") return "AHORRO";
+  if (tipo === "INGRESO") return "INGRESO";
+  if (tipo === "GASTO" || tipo === "TRANSFERENCIA") return "GASTO";
+  return null;
+}
+
+/** Indexa movimientos con origen Gmail por su origenId (`cuentaId:mensajeId`) y por mensajeId. */
+export function mapaMovimientosPorCorreo(movimientos = []) {
+  const porClave = new Map();
+  if (!Array.isArray(movimientos)) return porClave;
+  for (const movimiento of movimientos) {
+    if (
+      String(movimiento?.origenTipo || "")
+        .trim()
+        .toUpperCase() !== "GMAIL"
+    ) {
+      continue;
+    }
+    const origenId = String(movimiento?.origenId || "").trim();
+    if (!origenId) continue;
+    const tipoNormalizado = normalizarTipoDesdeMovimiento(movimiento);
+    if (!tipoNormalizado) continue;
+    const separador = origenId.indexOf(":");
+    const mensajeId =
+      separador > 0 && separador < origenId.length - 1
+        ? origenId.slice(separador + 1)
+        : origenId;
+    if (!porClave.has(origenId) || tipoNormalizado === "POR_REVISAR") {
+      porClave.set(origenId, tipoNormalizado);
+    }
+    if (
+      mensajeId &&
+      (!porClave.has(mensajeId) || tipoNormalizado === "POR_REVISAR")
+    ) {
+      porClave.set(mensajeId, tipoNormalizado);
+    }
+  }
+  return porClave;
+}
+
+function buscarTipoMovimientoEnMapa(correo, mapaMovimientos) {
+  if (!mapaMovimientos || mapaMovimientos.size === 0) return null;
+  const { exacta, respaldo } = claveMovimientoGmail(correo);
+  return (
+    (exacta && mapaMovimientos.get(exacta)) ||
+    (respaldo && mapaMovimientos.get(respaldo)) ||
+    null
+  );
+}
+
+/** Indica si un correo pertenece a Contables por su clasificación o por tener un movimiento asociado. */
+export function esCorreoContable(correo, mapaMovimientos = null) {
+  return Boolean(
+    correo?.esContable || buscarTipoMovimientoEnMapa(correo, mapaMovimientos),
+  );
+}
+
+export function coincideCategoria(correo, categoria, mapaMovimientos = null) {
+  const contable = esCorreoContable(correo, mapaMovimientos);
   const tieneClasificacion = Boolean(
-    correo.esContable || correo.esEstudios || correo.esEntretenimiento,
+    contable || correo.esEstudios || correo.esEntretenimiento,
   );
   switch (categoria) {
     case "IMPORTANTES":
-      return correo.esImportante;
+      return Boolean(correo.esImportante);
     case "NO_IMPORTANTES":
       return !correo.esImportante && tieneClasificacion;
     case "CONTABLES":
-      return correo.esContable;
+      return contable;
     case "ESTUDIOS":
-      return correo.esEstudios;
+      return Boolean(correo.esEstudios);
     case "ENTRETENIMIENTO":
-      return correo.esEntretenimiento;
+      return Boolean(correo.esEntretenimiento);
     case "OTROS":
       return !correo.esImportante && !tieneClasificacion;
     default:
@@ -103,29 +191,35 @@ export function coincideCategoria(correo, categoria) {
   }
 }
 
-const PATRON_INGRESO =
-  /nomina|salario|abono|consignacion|deposito|transferencia recibida|ingreso|reembolso|devolucion|income|payroll|refund|credited/;
-const PATRON_GASTO =
-  /compra|compras|factura|recibo|pago|cobro|debito|retiro|retiraste|consumo|suscrip|subscription|invoice|receipt|payment|purchase|category.?purchases|cargo/;
-
-/** Deriva el tipo de movimiento (INGRESO/GASTO) de un correo contable, igual que la clasificación usada al sugerir movimientos. */
-export function tipoMovimientoCorreo(correo) {
+/** Deriva el tipo contable (GASTO/INGRESO/POR_REVISAR/AHORRO) priorizando los movimientos de Contabilidad. */
+export function tipoMovimientoCorreo(correo, mapaMovimientos = null) {
+  const tipoRegistrado = buscarTipoMovimientoEnMapa(correo, mapaMovimientos);
+  if (tipoRegistrado) return tipoRegistrado;
   const clasificacion = clasificarMovimientoCorreo(correo);
-  if (clasificacion?.tipo) return clasificacion.tipo;
+  if (clasificacion?.tipo === "INGRESO") return "INGRESO";
+  if (
+    clasificacion?.tipo === "GASTO" ||
+    clasificacion?.tipo === "TRANSFERENCIA"
+  ) {
+    return "GASTO";
+  }
   const texto =
-    `${correo.asunto || ""} ${correo.remitente || ""} ${correo.fragmento || ""} ${(correo.nombresEtiquetas || []).join(" ")}`
+    `${correo?.asunto || ""} ${correo?.remitente || ""} ${correo?.fragmento || ""} ${(correo?.nombresEtiquetas || []).join(" ")}`
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
       .toLocaleLowerCase("es-CO");
+  if (PATRON_POR_REVISAR.test(texto)) return "POR_REVISAR";
+  if (PATRON_AHORRO.test(texto)) return "AHORRO";
   if (PATRON_INGRESO.test(texto)) return "INGRESO";
-  return "GASTO";
+  if (PATRON_GASTO.test(texto)) return "GASTO";
+  return "POR_REVISAR";
 }
 
-/** Aplica el filtro de tipo de movimiento: solo restringe a los correos contables; TODOS deja pasar todo. */
-export function coincideTipoMovimiento(correo, tipo) {
+/** Aplica el filtro de tipo contable: solo restringe a correos contables; TODOS deja pasar todo. */
+export function coincideTipoMovimiento(correo, tipo, mapaMovimientos = null) {
   if (!tipo || tipo === "TODOS") return true;
-  if (!correo.esContable) return false;
-  return tipoMovimientoCorreo(correo) === tipo;
+  if (!esCorreoContable(correo, mapaMovimientos)) return false;
+  return tipoMovimientoCorreo(correo, mapaMovimientos) === tipo;
 }
 
 export function coincideDestino(correo, direccion) {

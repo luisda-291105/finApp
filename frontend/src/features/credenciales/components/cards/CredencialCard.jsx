@@ -7,7 +7,23 @@
  * @usadoPor   CredencialesPage
  */
 import { KeyRound, Pencil, Trash2 } from "lucide-react";
+import { useState } from "react";
 import { Favicon } from "../../../../components/ui";
+
+function encontrarFuenteFavicon(credencial) {
+  if (credencial.dominio?.trim()) return credencial.dominio;
+
+  const candidatos = [credencial.recurso, credencial.nombre].filter(Boolean);
+  const pareceHost = (valor) => {
+    const texto = String(valor).trim();
+    return /^https?:\/\//i.test(texto)
+      || /^(?:[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?\.)+[a-z]{2,63}(?::\d+)?(?:[/?#]|$)/i.test(texto)
+      || /^localhost(?::\d+)?(?:[/?#]|$)/i.test(texto)
+      || /^\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?(?:[/?#]|$)/.test(texto);
+  };
+
+  return candidatos.find(pareceHost) || "";
+}
 
 export default function CredencialCard({
   credencial,
@@ -16,6 +32,9 @@ export default function CredencialCard({
   alEliminar,
 }) {
   const nombre = credencial.nombre || credencial.recurso || credencial.dominio || credencial.ip || "Recurso sin nombre";
+  const fuenteFavicon = encontrarFuenteFavicon(credencial);
+  const [imagenRota, setImagenRota] = useState("");
+  const mostrarImagen = Boolean(credencial.imagen && credencial.imagen !== imagenRota);
   const referencias = [credencial.dominio, credencial.ip]
     .filter((valor) => valor && valor !== nombre)
     .join(" · ");
@@ -28,21 +47,18 @@ export default function CredencialCard({
         aria-label={`Abrir credencial ${nombre}`}
         className="flex min-h-16 w-full min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-xl text-left outline-none transition-colors hover:bg-emerald-primary/5 focus-visible:ring-2 focus-visible:ring-emerald-primary sm:w-auto sm:gap-4 xl:gap-2"
       >
-        {credencial.imagen ? (
+        {mostrarImagen ? (
           <img
             src={credencial.imagen}
             alt=""
             loading="lazy"
             width="48"
             height="48"
-            onError={(evento) => {
-              evento.currentTarget.hidden = true;
-              evento.currentTarget.nextElementSibling?.classList.remove("hidden");
-            }}
+            onError={() => setImagenRota(credencial.imagen)}
             className="h-12 w-12 shrink-0 rounded-xl object-cover"
           />
-        ) : credencial.dominio ? (
-          <Favicon url={credencial.dominio} tamano={48} className="h-12 w-12" />
+        ) : fuenteFavicon ? (
+          <Favicon url={fuenteFavicon} tamano={48} alt="" className="h-12 w-12" />
         ) : (
           <span
             aria-hidden="true"
@@ -51,14 +67,6 @@ export default function CredencialCard({
             <KeyRound className="h-5 w-5" />
           </span>
         )}
-        {credencial.imagen ? (
-          <span
-            aria-hidden="true"
-            className="hidden h-12 w-12 shrink-0 place-items-center rounded-xl bg-emerald-primary/10 text-emerald-primary"
-          >
-            <KeyRound className="h-5 w-5" />
-          </span>
-        ) : null}
         <span className="min-w-0 flex-1">
           <span className="block break-all font-semibold leading-snug text-bg-dark sm:truncate" title={nombre}>
             {nombre}

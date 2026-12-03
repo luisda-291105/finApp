@@ -19,25 +19,19 @@ export function listarCredenciales(termino = "") {
 }
 
 /**
- * Busca credenciales propias por sitio o dominio usando el asistente.
- * La IA solo recibe dominios; nunca usuarios ni contraseñas.
- * @param {string} consulta
+ * @param {object} datos
+ * @param {string} [idCredencial]
+ * @param {{ confirmarDuplicado?: boolean }} [opciones]
  */
-export function buscarCredencialesIA(consulta) {
-  return obtener(
-    `${getEndpoint("credencial.base")}/buscar-ia?consulta=${encodeURIComponent(consulta.trim())}`,
-  );
-}
-
-/** @param {object} datos @param {string} [idCredencial] */
-export function guardarCredencial(datos, idCredencial) {
+export function guardarCredencial(datos, idCredencial, opciones = {}) {
+  const consulta = opciones.confirmarDuplicado ? "?confirmarDuplicado=true" : "";
   if (idCredencial) {
     return actualizar(
-      `${getEndpoint("credencial.base")}/${encodeURIComponent(idCredencial)}`,
+      `${getEndpoint("credencial.base")}/${encodeURIComponent(idCredencial)}${consulta}`,
       datos,
     );
   }
-  return crear(getEndpoint("credencial.base"), datos);
+  return crear(`${getEndpoint("credencial.base")}${consulta}`, datos);
 }
 
 /** @param {string} idCredencial */

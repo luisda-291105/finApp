@@ -504,9 +504,33 @@ describe("gmailServicio", () => {
     });
     await eliminarRemitenteListaBlancaGmail("cuenta-1", "c-2");
     const [urlBaja, opcionesBaja] = fetchMock.mock.calls[2];
-    expect(urlBaja).toContain(
+    expect(fetchMock.mock.calls[2][0]).toContain(
       "/api/gmail/cuentas/cuenta-1/papelera/lista-blanca/c-2",
     );
     expect(opcionesBaja.method).toBe("DELETE");
+  });
+
+  it("clasifica correos de ahorros y transferencias como contables", async () => {
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: async () => [
+        {
+          id: "msg-ahorro",
+          remitente: "Banco <banco@ejemplo.test>",
+          destinatario: "compras@ejemplo.test",
+          asunto: "Aporte a tu bolsillo de ahorros",
+          fecha: "2026-11-08",
+          fragmento: "Guardaste $100.000",
+          etiquetas: [],
+          nombresEtiquetas: [],
+        },
+      ],
+    });
+
+    const mensajes = await obtenerCorreosGmail("cuenta-ahorro", [
+      { idFuente: "fuente-ahorro", contenido: "compras@ejemplo.test" },
+    ]);
+
+    expect(mensajes[0].esContable).toBe(true);
   });
 });

@@ -92,9 +92,9 @@ export default function CorreosPage() {
               <Bell className="h-4 w-4" aria-hidden="true" />
               <span className="sm:hidden">Notificaciones</span>
               {notificaciones.noLeidas > 0 && (
-                <span className="absolute -right-1 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-xs font-semibold text-white">
-                  {notificaciones.noLeidas > 99
-                    ? "99+"
+                <span className="absolute -right-1.5 -top-1.5 z-10 inline-flex h-6 min-w-6 items-center justify-center whitespace-nowrap rounded-full bg-red-600 px-1.5 text-xs font-semibold leading-none text-white">
+                  {notificaciones.noLeidas > 9
+                    ? "9+"
                     : notificaciones.noLeidas}
                 </span>
               )}
@@ -204,6 +204,7 @@ export default function CorreosPage() {
         gmailConectado={estado.gmailConectado}
         cuentaId={estado.cuentaSeleccionadaId}
         mensajesFuente={estado.mensajesFuente}
+        movimientos={estado.movimientosContables}
         cargandoMensajes={estado.cargandoMensajes}
         triggerRef={disparadorFuenteRef}
         alCerrar={estado.cerrarBandeja}
@@ -240,6 +241,8 @@ export default function CorreosPage() {
         sincronizando={notificaciones.sincronizando}
         errorSincronizacion={notificaciones.errorSincronizacion}
         estadoCorreos={estado.gmailConectado ? estado.estadoCorreos : null}
+        reintentandoErrores={estado.reintentandoErrores}
+        alReintentarErrores={estado.reintentarErroresDeSincronizacion}
       />
     </section>
   );

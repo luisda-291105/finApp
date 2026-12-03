@@ -8,7 +8,6 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  buscarCredencialesIA,
   eliminarCredencial,
   guardarCredencial,
   listarCredenciales,
@@ -45,24 +44,6 @@ export function useCredenciales() {
     }
   }, []);
 
-  const buscarConIA = useCallback(async (termino) => {
-    const solicitud = ++solicitudRef.current;
-    setCargando(true);
-    setError("");
-    try {
-      const respuesta = await buscarCredencialesIA(termino);
-      if (solicitud === solicitudRef.current) {
-        setCredenciales(extraerLista(respuesta));
-      }
-    } catch (fallo) {
-      if (solicitud === solicitudRef.current) {
-        setError(fallo?.message || "No se pudo buscar con IA.");
-      }
-    } finally {
-      if (solicitud === solicitudRef.current) setCargando(false);
-    }
-  }, []);
-
   const consultarTodas = useCallback(async () => {
     const respuesta = await listarCredenciales();
     return extraerLista(respuesta);
@@ -75,8 +56,8 @@ export function useCredenciales() {
     };
   }, [cargar]);
 
-  const guardar = useCallback(async (datos, idCredencial) => {
-    await guardarCredencial(datos, idCredencial);
+  const guardar = useCallback(async (datos, idCredencial, opciones = {}) => {
+    await guardarCredencial(datos, idCredencial, opciones);
     await cargar();
   }, [cargar]);
 
@@ -87,5 +68,5 @@ export function useCredenciales() {
     );
   }, []);
 
-  return { credenciales, cargando, error, cargar, buscarConIA, guardar, borrar, consultarTodas };
+  return { credenciales, cargando, error, cargar, guardar, borrar, consultarTodas };
 }

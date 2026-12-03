@@ -1,6 +1,6 @@
 /**
  * @uso        Autoriza Google y consulta Gmail/Contacts por medio del backend
- * @funciones  iniciarCodigoAutorizacionGmail, canjearCodigoGmail, obtenerCorreosGmail, obtenerEstadoCorreosGmail, listarPapeleraGmail, moverMensajeAPapeleraGmail, restaurarMensajeDePapeleraGmail, obtenerConfiguracionPapeleraGmail, guardarConfiguracionPapeleraGmail, generarVistaPreviaPapeleraGmail, iniciarLimpiezaPapeleraGmail, obtenerEstadoLimpiezaPapeleraGmail, listarListaBlancaGmail, agregarRemitenteListaBlancaGmail, eliminarRemitenteListaBlancaGmail
+ * @funciones  iniciarCodigoAutorizacionGmail, canjearCodigoGmail, obtenerCorreosGmail, obtenerEstadoCorreosGmail, reintentarErroresGmail, listarPapeleraGmail, moverMensajeAPapeleraGmail, restaurarMensajeDePapeleraGmail, obtenerConfiguracionPapeleraGmail, guardarConfiguracionPapeleraGmail, generarVistaPreviaPapeleraGmail, iniciarLimpiezaPapeleraGmail, obtenerEstadoLimpiezaPapeleraGmail, listarListaBlancaGmail, agregarRemitenteListaBlancaGmail, eliminarRemitenteListaBlancaGmail
  * @datos      El backend conserva y usa las credenciales; el navegador solo recibe datos de consulta
  * @eventos    Abre el selector y consentimiento OAuth de Google
  * @estados    Ninguno
@@ -314,7 +314,19 @@ export async function obtenerEstadoCorreosGmail(accountId) {
   if (!accountId)
     throw new Error("Selecciona una cuenta Gmail para consultar su estado.");
   return solicitarBackend(
-    `${getEndpoint("gmail.cuentas")}/${encodeURIComponent(accountId)}/estado`,
+    getEndpointConParametros("gmail.estadoCuenta", { cuentaId: accountId }),
+  );
+}
+
+/** Reencola errores terminales de sincronización para una cuenta Gmail propia. */
+export async function reintentarErroresGmail(accountId) {
+  if (!accountId)
+    throw new Error("Selecciona una cuenta Gmail para reintentar la sincronización.");
+  return solicitarBackend(
+    getEndpointConParametros("gmail.reintentarErroresCuenta", {
+      cuentaId: accountId,
+    }),
+    { method: "POST" },
   );
 }
 
@@ -585,7 +597,7 @@ function clasificarCorreo(correo) {
       "es",
     );
   const esContable =
-    /factura|recibo|extracto|estado de cuenta|pago|transacci[oó]n|compra|saldo|cobro|invoice|receipt|statement|payment|transaction/.test(
+    /factura|recibo|extracto|estado de cuenta|pago|pagaste|transacci[oó]n|compra|compraste|saldo|cobro|ahorro|ahorros|abono|n[oó]mina|salario|consignaci[oó]n|dep[oó]sito|transferencia|transferiste|retiro|retiraste|reembolso|devoluci[oó]n|invoice|receipt|statement|payment|transaction|income|payroll|refund|credited|savings/.test(
       texto,
     );
   const esEstudios =

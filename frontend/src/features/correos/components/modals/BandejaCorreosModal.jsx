@@ -6,7 +6,7 @@
  * @estados    Categoría de filtro y tipo de movimiento activos
  * @usadoPor   CorreosPage
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Inbox } from "lucide-react";
 import { Card } from "../../../../components/ui";
@@ -17,8 +17,11 @@ import {
   FILTROS_TIPO_MOVIMIENTO,
   coincideCategoria,
   coincideTipoMovimiento,
+  esCorreoContable,
   fechaLegible,
+  mapaMovimientosPorCorreo,
   separarRemitente,
+  tipoMovimientoCorreo,
 } from "../../utils/correoHelpers";
 
 const TONOS_FILTRO = {
@@ -42,19 +45,30 @@ const TONOS_FILTRO = {
 
 const TONOS_TIPO = {
   TODOS: "correo-tono-todos",
-  INGRESO: "correo-tono-contable",
   GASTO: "correo-tono-gasto",
+  INGRESO: "correo-tono-contable",
+  POR_REVISAR: "correo-tono-por-revisar",
+  AHORRO: "correo-tono-ahorro",
 };
 
-function barraParaCorreo(correo, filtro, tipo) {
-  if (tipo !== "TODOS")
-    return tipo === "INGRESO"
-      ? TONOS_FILTRO.CONTABLES.barra
-      : "correo-barra-gasto";
+const BARRAS_TIPO = {
+  GASTO: "correo-barra-gasto",
+  INGRESO: TONOS_FILTRO.CONTABLES.barra,
+  POR_REVISAR: "correo-barra-por-revisar",
+  AHORRO: "correo-barra-ahorro",
+};
+
+function barraParaCorreo(correo, filtro, tipo, mapaMovimientos) {
+  if (filtro === "CONTABLES") {
+    const tipoEfectivo =
+      tipo !== "TODOS" ? tipo : tipoMovimientoCorreo(correo, mapaMovimientos);
+    return BARRAS_TIPO[tipoEfectivo] || TONOS_FILTRO.CONTABLES.barra;
+  }
   if (filtro !== "TODOS")
     return TONOS_FILTRO[filtro]?.barra || TONOS_FILTRO.TODOS.barra;
   if (correo.esImportante) return TONOS_FILTRO.IMPORTANTES.barra;
-  if (correo.esContable) return TONOS_FILTRO.CONTABLES.barra;
+  if (esCorreoContable(correo, mapaMovimientos))
+    return TONOS_FILTRO.CONTABLES.barra;
   if (correo.esEstudios) return TONOS_FILTRO.ESTUDIOS.barra;
   if (correo.esEntretenimiento) return TONOS_FILTRO.ENTRETENIMIENTO.barra;
   return TONOS_FILTRO.OTROS.barra;
@@ -79,6 +93,7 @@ export default function BandejaCorreosModal({
   gmailConectado,
   cuentaId,
   mensajesFuente,
+  movimientos = [],
   cargandoMensajes,
   triggerRef,
   alCerrar,
@@ -89,6 +104,10 @@ export default function BandejaCorreosModal({
   const [tipoMovimiento, setTipoMovimiento] = useState("TODOS");
   const [correoDetalle, setCorreoDetalle] = useState(null);
   const detalleTriggerRef = useRef(null);
+  const mapaMovimientos = useMemo(
+    () => mapaMovimientosPorCorreo(movimientos),
+    [movimientos],
+  );
   useEffect(() => {
     setCategoria("TODOS");
     setTipoMovimiento("TODOS");
@@ -98,10 +117,10 @@ export default function BandejaCorreosModal({
   }, [fuente?.idFuente]);
   const mensajesVisibles = mensajesFuente.filter(
     (correo) =>
-      coincideCategoria(correo, categoria) &&
-      coincideTipoMovimiento(correo, tipoMovimiento),
+      coincideCategoria(correo, categoria, mapaMovimientos) &&
+      (categoria !== "CONTABLES" ||
+        coincideTipoMovimiento(correo, tipoMovimiento, mapaMovimientos)),
   );
-  const hayContables = mensajesFuente.some((correo) => correo.esContable);
 
   return (
     <>
@@ -150,7 +169,7 @@ export default function BandejaCorreosModal({
               {CATEGORIAS_CORREO.map((item) => {
                 const seleccionada = categoria === item.id;
                 const cantidad = mensajesFuente.filter((correo) =>
-                  coincideCategoria(correo, item.id),
+                  coincideCategoria(correo, item.id, mapaMovimientos),
                 ).length;
                 const tono = TONOS_FILTRO[item.id] || TONOS_FILTRO.TODOS;
                 return (
@@ -158,7 +177,10 @@ export default function BandejaCorreosModal({
                     key={item.id}
                     type="button"
                     aria-pressed={seleccionada}
-                    onClick={() => setCategoria(item.id)}
+                    onClick={() => {
+                      setCategoria(item.id);
+                      if (item.id !== "CONTABLES") setTipoMovimiento("TODOS");
+                    }}
                     className={`inline-flex items-center gap-2.5 rounded-xl border px-3 py-2 text-sm font-medium transition-all hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary ${tono.boton} ${seleccionada ? "correo-filtro-activo" : ""}`}
                   >
                     <span>{item.etiqueta}</span>
@@ -169,7 +191,7 @@ export default function BandejaCorreosModal({
                 );
               })}
             </div>
-            {hayContables && (
+            {categoria === "CONTABLES" && (
               <div
                 className="flex flex-wrap gap-2 border-t border-border-line/30 bg-transparent px-4 pb-3 pt-2"
                 role="group"
@@ -179,8 +201,12 @@ export default function BandejaCorreosModal({
                   const seleccionada = tipoMovimiento === filtro.valor;
                   const cantidad = mensajesFuente.filter(
                     (correo) =>
-                      correo.esContable &&
-                      coincideTipoMovimiento(correo, filtro.valor),
+                      esCorreoContable(correo, mapaMovimientos) &&
+                      coincideTipoMovimiento(
+                        correo,
+                        filtro.valor,
+                        mapaMovimientos,
+                      ),
                   ).length;
                   return (
                     <button
@@ -230,6 +256,7 @@ export default function BandejaCorreosModal({
                     correo,
                     categoria,
                     tipoMovimiento,
+                    mapaMovimientos,
                   );
                   const remitente = separarRemitente(correo.remitente);
                   return (

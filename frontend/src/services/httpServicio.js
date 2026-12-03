@@ -283,7 +283,12 @@ async function leerRespuesta(respuesta, url, metodo) {
   }
 
   const datos = await obtenerJson(respuesta);
-  if (!consultaSesionSinSesion && !solicitudAutenticacion) {
+  const conflictoDuplicadoCredencial =
+    metodo === "POST" &&
+    rutaNormalizada === "/credencial" &&
+    respuesta.status === 409 &&
+    ["DUPLICADO_EXACTO", "CASI_DUPLICADO"].includes(datos?.codigo);
+  if (!consultaSesionSinSesion && !solicitudAutenticacion && !conflictoDuplicadoCredencial) {
     console.error("[HTTP][ERROR]", {
       url,
       metodo,
@@ -301,7 +306,10 @@ async function leerRespuesta(respuesta, url, metodo) {
         `Error HTTP ${respuesta.status}`
       : datos || `Error HTTP ${respuesta.status}`;
 
-  throw new Error(mensaje);
+  const error = new Error(mensaje);
+  error.status = respuesta.status;
+  error.datos = datos;
+  throw error;
 }
 
 /** Cabeceras por defecto: JSON salvo que el llamador indique lo contrario (FormData). */

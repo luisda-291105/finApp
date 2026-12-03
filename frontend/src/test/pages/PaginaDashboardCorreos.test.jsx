@@ -14,6 +14,7 @@ import {
   consultarCorreosDeFuente,
   consultarCorreosDeFuentes,
 } from "../../features/correos/services/correosService";
+import { listarMovimientos } from "../../features/contabilidad/services/movimientosService";
 
 const gmailMock = vi.hoisted(() => ({
   gmailConectado: true,
@@ -45,6 +46,12 @@ vi.mock("../../features/correos/services/correosService", () => ({
   consultarCorreosDeFuentes: vi.fn(),
 }));
 
+vi.mock("../../features/contabilidad/services/movimientosService", () => ({
+  listarMovimientos: vi.fn(),
+  guardarCorreoPorRevisar: vi.fn(),
+  listarCorreosImportados: vi.fn(),
+}));
+
 const FUENTE = {
   idFuente: "fuente-1",
   tipo: "CORREO",
@@ -74,6 +81,7 @@ beforeEach(() => {
   gmailMock.cuentaSeleccionadaId = 12;
   gmailMock.conexionCargando = false;
   obtenerFuentesPorUsuario.mockResolvedValue([FUENTE]);
+  listarMovimientos.mockResolvedValue([]);
   consultarCorreosDeFuente.mockResolvedValue([CORREO]);
   consultarCorreosDeFuentes.mockImplementation(async (_cuentaId, fuentes) =>
     fuentes.map((fuente) => [fuente.idFuente, [CORREO]]),
@@ -121,8 +129,155 @@ describe("PaginaDashboardCorreos", () => {
     const dialog = screen.getByRole("dialog", {
       name: `Correos de ${FUENTE.contenido}`,
     });
+    expect(
+      within(dialog).queryByRole("group", {
+        name: "Filtrar correos contables por tipo de movimiento",
+      }),
+    ).not.toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: /Contables/ }));
+    expect(
+      within(dialog).getByRole("group", {
+        name: "Filtrar correos contables por tipo de movimiento",
+      }),
+    ).toBeInTheDocument();
     expect(within(dialog).getByText("Factura de servicio")).toBeInTheDocument();
+  });
+
+  it("muestra los subfiltros Gastos, Ingresos, Por revisar y Ahorros solo al filtrar por Contables", async () => {
+    const correosContables = [
+      {
+        ...CORREO,
+        id: "msg-gasto",
+        asunto: "Compra en supermercado",
+        fragmento: "Pagaste $50.000",
+        esContable: true,
+      },
+      {
+        ...CORREO,
+        id: "msg-ingreso",
+        asunto: "Pago de nómina",
+        fragmento: "Recibiste un abono",
+        esContable: true,
+      },
+      {
+        ...CORREO,
+        id: "msg-revisar",
+        asunto: "Movimiento pendiente",
+        fragmento: "Transacción por clasificar",
+        esContable: true,
+      },
+      {
+        ...CORREO,
+        id: "msg-ahorro",
+        asunto: "Transferencia a bolsillo",
+        fragmento: "Aporte mensual",
+        esContable: false,
+      },
+    ];
+    listarMovimientos.mockResolvedValue([
+      {
+        idMovimiento: "mov-1",
+        origenTipo: "GMAIL",
+        origenId: "12:msg-gasto",
+        tipo: "GASTO",
+        estadoRevision: "CONFIRMADO",
+      },
+      {
+        idMovimiento: "mov-2",
+        origenTipo: "GMAIL",
+        origenId: "12:msg-ingreso",
+        tipo: "INGRESO",
+        estadoRevision: "CONFIRMADO",
+      },
+      {
+        idMovimiento: "mov-3",
+        origenTipo: "GMAIL",
+        origenId: "12:msg-revisar",
+        tipo: "GASTO",
+        estadoRevision: "POR_REVISAR",
+      },
+      {
+        idMovimiento: "mov-4",
+        origenTipo: "GMAIL",
+        origenId: "12:msg-ahorro",
+        tipo: "AHORRO",
+        estadoRevision: "CONFIRMADO",
+      },
+    ]);
+    consultarCorreosDeFuentes.mockImplementation(async (_cuentaId, fuentes) =>
+      fuentes.map((fuente) => [fuente.idFuente, correosContables]),
+    );
+
+    const user = userEvent.setup();
+    renderPagina();
+    await user.click(
+      await screen.findByRole("button", {
+        name: `Ver correos de ${FUENTE.contenido}`,
+      }),
+    );
+
+    const dialog = screen.getByRole("dialog", {
+      name: `Correos de ${FUENTE.contenido}`,
+    });
+    expect(
+      within(dialog).queryByRole("group", {
+        name: "Filtrar correos contables por tipo de movimiento",
+      }),
+    ).not.toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole("button", { name: /Contables/ }));
+
+    const barraTipos = within(dialog).getByRole("group", {
+      name: "Filtrar correos contables por tipo de movimiento",
+    });
+    expect(
+      within(barraTipos).getByRole("button", { name: /Todos\s*4/ }),
+    ).toBeInTheDocument();
+    expect(
+      within(barraTipos).getByRole("button", { name: /Gastos\s*1/ }),
+    ).toBeInTheDocument();
+    expect(
+      within(barraTipos).getByRole("button", { name: /Ingresos\s*1/ }),
+    ).toBeInTheDocument();
+    expect(
+      within(barraTipos).getByRole("button", { name: /Por revisar\s*1/ }),
+    ).toBeInTheDocument();
+    expect(
+      within(barraTipos).getByRole("button", { name: /Ahorros\s*1/ }),
+    ).toBeInTheDocument();
+
+    await user.click(
+      within(barraTipos).getByRole("button", { name: /Por revisar/ }),
+    );
+    expect(
+      within(dialog).getByText("Movimiento pendiente"),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).queryByText("Compra en supermercado"),
+    ).not.toBeInTheDocument();
+
+    await user.click(within(barraTipos).getByRole("button", { name: /Ahorros/ }));
+    expect(
+      within(dialog).getByText("Transferencia a bolsillo"),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).queryByText("Movimiento pendiente"),
+    ).not.toBeInTheDocument();
+
+    const barraCategorias = within(dialog).getByRole("group", {
+      name: "Filtrar correos por categoría",
+    });
+    await user.click(
+      within(barraCategorias).getByRole("button", { name: /^Todos/ }),
+    );
+    expect(
+      within(dialog).queryByRole("group", {
+        name: "Filtrar correos contables por tipo de movimiento",
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(dialog).getByText("Compra en supermercado"),
+    ).toBeInTheDocument();
   });
 
   it("muestra las cuentas conectadas como tarjetas consultables, sin barra de selección", async () => {

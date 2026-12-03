@@ -15,7 +15,9 @@ import {
   consultarCorreosDeFuente,
   consultarCorreosDeFuentes,
   consultarEstadoCorreos,
+  reintentarErroresCorreos,
 } from "../services/correosService";
+import { listarMovimientos } from "../../contabilidad/services/movimientosService";
 import { moverCorreoAPapelera as moverCorreoAPapeleraEnGmail } from "../services/papeleraService";
 import {
   agruparFuentesPorCuenta,
@@ -45,10 +47,12 @@ export function useCorreos() {
   const [fuenteSeleccionada, setFuenteSeleccionada] = useState(null);
   const [mensajesFuente, setMensajesFuente] = useState([]);
   const [mensajesPorFuente, setMensajesPorFuente] = useState({});
+  const [movimientosContables, setMovimientosContables] = useState([]);
   const [ultimaConsulta, setUltimaConsulta] = useState(null);
   const [cargandoFuentes, setCargandoFuentes] = useState(false);
   const [cargandoMensajes, setCargandoMensajes] = useState(false);
   const [error, setError] = useState("");
+  const [reintentandoErrores, setReintentandoErrores] = useState(false);
   const [estadosCuenta, setEstadosCuenta] = useState({});
   const referenciaColaRef = useRef(null);
   const consultandoEstadoRef = useRef(false);
@@ -72,6 +76,9 @@ export function useCorreos() {
       (total, actual) => total + (Number(actual.errores) || 0),
       0,
     );
+    const actualizando = valores.some(
+      (actual) => actual.estado_sincronizacion === "SINCRONIZANDO",
+    ) || enEspera + procesando > 0;
     const ultimaSincronizacion =
       valores
         .map((actual) => actual.ultima_sincronizacion)
@@ -83,13 +90,23 @@ export function useCorreos() {
         .map((actual) => actual.ultimo_error)
         .filter(Boolean)
         .pop() || "";
+    const cuentasConError = Object.entries(estadosCuenta)
+      .filter(([, actual]) => Number(actual?.errores) > 0)
+      .map(([cuentaId, actual]) => ({
+        cuentaId,
+        correo: actual.correo || "Cuenta Gmail",
+        errores: Number(actual.errores) || 0,
+        ultimoError: actual.ultimo_error || "",
+      }));
     return {
       enEspera,
       procesando,
       errores,
-      actualizando: enEspera + procesando > 0,
+      actualizando,
+      requiereAtencion: errores > 0,
       ultimaSincronizacion,
       ultimoError,
+      cuentasConError,
     };
   }, [estadosCuenta]);
 
@@ -121,6 +138,20 @@ export function useCorreos() {
     }
   }, [usuario?.idUsuario]);
 
+  const cargarMovimientosContables = useCallback(async () => {
+    if (!usuario?.idUsuario || !gmailConectado) {
+      setMovimientosContables([]);
+      return [];
+    }
+    try {
+      const lista = extraerLista(await listarMovimientos(null, "TODOS"));
+      setMovimientosContables(lista);
+      return lista;
+    } catch {
+      return [];
+    }
+  }, [usuario?.idUsuario, gmailConectado]);
+
   const cargarMensajesFuente = useCallback(
     async (fuente, cuentaId = cuentaSeleccionadaId) => {
       if (!fuente || !gmailConectado || !cuentaId || fuente.estado === false)
@@ -128,7 +159,12 @@ export function useCorreos() {
       try {
         setCargandoMensajes(true);
         setError("");
-        const recibidos = await consultarCorreosDeFuente(cuentaId, fuente);
+        const recibidos = (
+          await consultarCorreosDeFuente(cuentaId, fuente)
+        ).map((correo) => ({
+          ...correo,
+          cuentaGmailId: correo.cuentaGmailId || cuentaId,
+        }));
         setMensajesPorFuente((actuales) => ({
           ...actuales,
           [fuente.idFuente]: recibidos,
@@ -276,11 +312,39 @@ export function useCorreos() {
       if (!drenó && !sincronizó) return;
       invalidarCacheConsultasGmail();
       const fuentesActuales = await cargarFuentes();
-      await consultarTodasLasCuentas(fuentesActuales);
+      await Promise.all([
+        consultarTodasLasCuentas(fuentesActuales),
+        cargarMovimientosContables(),
+      ]);
     } finally {
       consultandoEstadoRef.current = false;
     }
-  }, [gmailConectado, cuentasGmail, cargarFuentes, consultarTodasLasCuentas]);
+  }, [
+    gmailConectado,
+    cuentasGmail,
+    cargarFuentes,
+    consultarTodasLasCuentas,
+    cargarMovimientosContables,
+  ]);
+
+  const reintentarErroresDeSincronizacion = useCallback(async () => {
+    const cuentasConErrores = Object.entries(estadosCuenta)
+      .filter(([, estado]) => Number(estado?.errores) > 0)
+      .map(([cuentaId]) => cuentaId);
+    if (cuentasConErrores.length === 0 || reintentandoErrores) return;
+    setReintentandoErrores(true);
+    setError("");
+    try {
+      await Promise.all(
+        cuentasConErrores.map((cuentaId) => reintentarErroresCorreos(cuentaId)),
+      );
+      await consultarEstadosCorreos();
+    } catch (fallo) {
+      setError(fallo?.message || "No se pudieron reintentar los correos pendientes.");
+    } finally {
+      setReintentandoErrores(false);
+    }
+  }, [estadosCuenta, reintentandoErrores, consultarEstadosCorreos]);
 
   useEffect(() => {
     if (!gmailConectado || cuentasGmail.length === 0) {
@@ -338,8 +402,17 @@ export function useCorreos() {
     if (!gmailConectado || cuentasGmail.length === 0) return;
     invalidarCacheConsultasGmail();
     const fuentesActuales = await cargarFuentes();
-    await consultarTodasLasCuentas(fuentesActuales);
-  }, [gmailConectado, cuentasGmail, cargarFuentes, consultarTodasLasCuentas]);
+    await Promise.all([
+      consultarTodasLasCuentas(fuentesActuales),
+      cargarMovimientosContables(),
+    ]);
+  }, [
+    gmailConectado,
+    cuentasGmail,
+    cargarFuentes,
+    consultarTodasLasCuentas,
+    cargarMovimientosContables,
+  ]);
 
   /**
    * Mueve un correo a la papelera con reflejo optimista: desaparece de la bandeja
@@ -392,8 +465,14 @@ export function useCorreos() {
     }
     const sincronizar = async () => {
       const fuentesActuales = await cargarFuentes();
-      if (!vigente || !gmailConectado || cuentasGmail.length === 0) return;
-      await consultarTodasLasCuentas(fuentesActuales);
+      if (!vigente || !gmailConectado || cuentasGmail.length === 0) {
+        setMovimientosContables([]);
+        return;
+      }
+      await Promise.all([
+        consultarTodasLasCuentas(fuentesActuales),
+        cargarMovimientosContables(),
+      ]);
     };
     sincronizar();
     if (!gmailConectado || cuentasGmail.length === 0)
@@ -411,6 +490,7 @@ export function useCorreos() {
     cuentasGmail,
     cargarFuentes,
     consultarTodasLasCuentas,
+    cargarMovimientosContables,
   ]);
 
   return {
@@ -427,8 +507,11 @@ export function useCorreos() {
     fuenteSeleccionada,
     mensajesFuente,
     mensajesPorFuente,
+    movimientosContables,
     ultimaConsulta,
     estadoCorreos,
+    reintentandoErrores,
+    reintentarErroresDeSincronizacion,
     cargandoFuentes,
     cargandoMensajes,
     error,

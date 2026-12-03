@@ -9,6 +9,7 @@
 import {
   obtenerCorreosGmail,
   obtenerEstadoCorreosGmail,
+  reintentarErroresGmail,
 } from "../../../services/gmailServicio";
 import { coincideDestino } from "../utils/correoHelpers";
 
@@ -34,4 +35,10 @@ export async function consultarCorreosDeFuentes(cuentaId, fuentes) {
 export async function consultarEstadoCorreos(cuentaId) {
   if (!cuentaId) return null;
   return obtenerEstadoCorreosGmail(cuentaId);
+}
+
+/** Solicita al backend reintentar errores terminales de la cuenta indicada. */
+export async function reintentarErroresCorreos(cuentaId) {
+  if (!cuentaId) return null;
+  return reintentarErroresGmail(cuentaId);
 }

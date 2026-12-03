@@ -234,6 +234,16 @@ textarea::placeholder {
   background: #fee2e2;
   border-color: #fca5a5;
 }
+.correo-tono-por-revisar {
+  color: #92400e;
+  background: #fef3c7;
+  border-color: #fcd34d;
+}
+.correo-tono-ahorro {
+  color: #0369a1;
+  background: #e0f2fe;
+  border-color: #7dd3fc;
+}
 .correo-filtro-activo {
   border-width: 2px;
   box-shadow: 0 0 0 2px rgb(148 163 184 / 18%);
@@ -272,6 +282,12 @@ textarea::placeholder {
 }
 .correo-barra-gasto {
   border-left-color: #dc2626 !important;
+}
+.correo-barra-por-revisar {
+  border-left-color: #f59e0b !important;
+}
+.correo-barra-ahorro {
+  border-left-color: #0284c7 !important;
 }
 
 :root[data-tema="oscuro"] .correo-tono-todos {
@@ -313,6 +329,16 @@ textarea::placeholder {
   color: #fca5a5;
   background: rgb(220 38 38 / 16%);
   border-color: rgb(248 113 113 / 42%);
+}
+:root[data-tema="oscuro"] .correo-tono-por-revisar {
+  color: #fcd34d;
+  background: rgb(245 158 11 / 16%);
+  border-color: rgb(251 191 36 / 42%);
+}
+:root[data-tema="oscuro"] .correo-tono-ahorro {
+  color: #7dd3fc;
+  background: rgb(2 132 199 / 16%);
+  border-color: rgb(56 189 248 / 42%);
 }
 :root[data-tema="oscuro"] .correo-contador {
   background: rgb(255 255 255 / 12%);

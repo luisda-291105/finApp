@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { listarMovimientos } from "../services/movimientosService";
-import { claveMesMovimiento, esBolsilloFijo, mesActual } from "../utils/contabilidadHelpers";
+import { claveMesMovimiento, esBolsilloFijo } from "../utils/contabilidadHelpers";
+import { useMesActual } from "../hooks/useMesActual";
 
 const MovimientosBolsilloContext = createContext(null);
 
@@ -19,7 +20,7 @@ export function perteneceAlBolsillo(movimiento, bolsillo) {
 
 export function MovimientosBolsilloProvider({ children, bolsillos = [], revision = 0 }) {
   const [movimientosPorBolsillo, setMovimientosPorBolsillo] = useState({});
-  const claveMesActual = useMemo(() => mesActual(), []);
+  const claveMesActual = useMesActual();
 
   useEffect(() => {
     let vigente = true;

@@ -61,6 +61,33 @@ function BandejaConMarcado() {
 afterEach(() => cleanup());
 
 describe("BandejaNotificacionesModal", () => {
+  it("muestra el estado de atención y ofrece reintentar errores", async () => {
+    const user = userEvent.setup();
+    const alReintentarErrores = vi.fn();
+    renderModal({
+      estadoCorreos: {
+        errores: 2,
+        requiereAtencion: true,
+        actualizando: false,
+        ultimaSincronizacion: "",
+        cuentasConError: [
+          {
+            cuentaId: "cuenta-a",
+            correo: "a@ejemplo.test",
+            errores: 2,
+            ultimoError: "No hubo conexión con Google.",
+          },
+        ],
+      },
+      alReintentarErrores,
+    });
+
+    expect(screen.getByText("Atención requerida en la sincronización de Gmail.")).toBeInTheDocument();
+    expect(screen.getAllByText(/a@ejemplo\.test/).length).toBeGreaterThan(0);
+    await user.click(screen.getByRole("button", { name: "Reintentar errores" }));
+    expect(alReintentarErrores).toHaveBeenCalledOnce();
+  });
+
   it("marca como leída la notificación al abrir su detalle", async () => {
     const user = userEvent.setup();
     const alMarcarLeida = vi.fn();

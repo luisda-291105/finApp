@@ -11,8 +11,8 @@ import ModalDetalleRegistro from "../../../../components/domain/modales/ModalDet
 import {
   etiquetaMesMovimiento,
   formatoMoneda,
-  mesActual,
 } from "../../utils/contabilidadHelpers";
+import { useMesActual } from "../../hooks/useMesActual";
 
 const numero = (valor) => Number(valor) || 0;
 
@@ -27,7 +27,7 @@ export default function DetalleBalanceModal({
   const gastos = numero(resumenMensual?.gastos);
   const saldo = ingresos - gastos;
   const negativo = saldo < 0;
-  const claveMes = mesActual();
+  const claveMes = useMesActual();
 
   const filas = [
     {
