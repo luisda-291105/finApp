@@ -9,13 +9,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   claveCacheFavicon,
+  esDominioPrivado,
   guardarFaviconCache,
   limpiarCacheFavicons,
   normalizarDominio,
   normalizarTamanoFavicon,
   obtenerFaviconCache,
-  urlFaviconGoogle,
-  urlFaviconRespaldo,
+  urlFaviconProveedor,
 } from "../../utils/favicon";
 
 describe("normalizarDominio", () => {
@@ -63,22 +63,29 @@ describe("normalizarTamanoFavicon", () => {
   });
 });
 
+describe("esDominioPrivado", () => {
+  it("reconoce IP privadas, localhost e IPv6", () => {
+    expect(esDominioPrivado("192.168.1.200")).toBe(true);
+    expect(esDominioPrivado("10.0.0.5")).toBe(true);
+    expect(esDominioPrivado("localhost")).toBe(true);
+    expect(esDominioPrivado("[::1]")).toBe(true);
+  });
+
+  it("permite dominios públicos", () => {
+    expect(esDominioPrivado("cuenta.example.com")).toBe(false);
+  });
+});
+
 describe("URLs de favicon", () => {
-  it("genera la URL de Google a partir de una URL", () => {
-    expect(urlFaviconGoogle("https://comfama.airavirtual.com/login", 64)).toBe(
-      "https://www.google.com/s2/favicons?domain=comfama.airavirtual.com&sz=64",
+  it("genera la URL del proveedor para el dominio normalizado", () => {
+    expect(urlFaviconProveedor("https://sub.ejemplo.com/ruta")).toBe(
+      "https://icon.horse/icon/sub.ejemplo.com",
     );
   });
 
-  it("genera la URL de respaldo del dominio", () => {
-    expect(urlFaviconRespaldo("https://sub.ejemplo.com/ruta")).toBe(
-      "https://sub.ejemplo.com/favicon.ico",
-    );
-  });
-
-  it("devuelve vacío cuando no hay dominio válido", () => {
-    expect(urlFaviconGoogle("")).toBe("");
-    expect(urlFaviconRespaldo("")).toBe("");
+  it("no construye URL para dominios inválidos o privados", () => {
+    expect(urlFaviconProveedor("")).toBe("");
+    expect(urlFaviconProveedor("192.168.1.200")).toBe("");
   });
 });
 

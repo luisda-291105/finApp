@@ -13,7 +13,7 @@ Mantén aquí solo piezas realmente compartidas. Los controles específicos de u
 
 ## Favicon
 
-Obtiene el favicon con Google Favicon y cae a `/favicon.ico` del dominio. Si ambos fallan muestra un icono genérico, sin imágenes rotas. La utilidad vive en `src/utils/favicon.js` y la caché se comparte por dominio y tamaño.
+Obtiene el favicon desde Icon Horse para dominios públicos. Para IP privadas y nombres locales muestra un icono genérico sin consultar servicios externos. Si el proveedor falla, también muestra el genérico y almacena el resultado para evitar repetir la solicitud. La utilidad vive en `src/utils/favicon.js` y la caché se comparte por dominio y tamaño.
 
 ```jsx
 import { Favicon } from "../../components/ui";
@@ -32,4 +32,4 @@ Props:
 - `alt`: texto alternativo; por defecto `Favicon de <dominio>`.
 - `className`: clases adicionales para el contenedor.
 
-Utilidades públicas: `normalizarDominio`, `urlFaviconGoogle`, `urlFaviconRespaldo` y `limpiarCacheFavicons` desde `src/utils/favicon.js`.
+Utilidades públicas: `normalizarDominio`, `esDominioPrivado`, `urlFaviconProveedor` y `limpiarCacheFavicons` desde `src/utils/favicon.js`.

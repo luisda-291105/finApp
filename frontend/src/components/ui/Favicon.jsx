@@ -1,7 +1,7 @@
 /**
  * @uso        Mostrar el favicon de un sitio con respaldo y estado de carga
  * @funciones  Favicon({ url, dominio, tamano, alt, className })
- * @datos      Dominio o URL del sitio; URLs de Google Favicon y /favicon.ico
+ * @datos      Dominio o URL del sitio; favicon desde Icon Horse
  * @eventos    Carga y error de la imagen
  * @estados    Intento (principal, respaldo o genérico), carga y caché compartida
  * @usadoPor   Card de credenciales y cualquier vista que muestre sitios por dominio
@@ -9,23 +9,22 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   claveCacheFavicon,
+  esDominioPrivado,
   guardarFaviconCache,
   normalizarDominio,
   normalizarTamanoFavicon,
   obtenerFaviconCache,
-  urlFaviconGoogle,
-  urlFaviconRespaldo,
+  urlFaviconProveedor,
 } from "../../utils/favicon";
 
-const INTENTO_PRINCIPAL = 0;
-const INTENTO_RESPALDO = 1;
-const INTENTO_GENERICO = 2;
+const INTENTO_PROVEEDOR = 0;
+const INTENTO_GENERICO = 1;
 
 function estadoInicial(clave) {
   const cache = obtenerFaviconCache(clave);
-  if (!cache) return { intento: INTENTO_PRINCIPAL, cargando: Boolean(clave) };
+  if (!cache) return { intento: INTENTO_PROVEEDOR, cargando: Boolean(clave) };
   if (cache.fallo) return { intento: INTENTO_GENERICO, cargando: false };
-  return { intento: cache.intento ?? INTENTO_PRINCIPAL, cargando: false };
+  return { intento: cache.intento ?? INTENTO_PROVEEDOR, cargando: false };
 }
 
 function IconoGenerico({ tamano }) {
@@ -74,12 +73,11 @@ export default function Favicon({
     setEstado(estadoInicial(clave));
   }, [clave]);
 
-  const src =
-    estado.intento === INTENTO_PRINCIPAL
-      ? urlFaviconGoogle(dominioNormalizado, tamanoSeguro)
-      : estado.intento === INTENTO_RESPALDO
-        ? urlFaviconRespaldo(dominioNormalizado)
-        : "";
+  const src = esDominioPrivado(dominioNormalizado)
+    ? ""
+    : estado.intento === INTENTO_PROVEEDOR
+      ? urlFaviconProveedor(dominioNormalizado)
+      : "";
   const etiqueta = alt || (dominioNormalizado ? `Favicon de ${dominioNormalizado}` : "Icono de sitio");
   const mostrarGenerico = !src || estado.cargando;
 
@@ -89,10 +87,6 @@ export default function Favicon({
   };
 
   const alFallar = () => {
-    if (estado.intento === INTENTO_PRINCIPAL) {
-      setEstado({ intento: INTENTO_RESPALDO, cargando: true });
-      return;
-    }
     setEstado({ intento: INTENTO_GENERICO, cargando: false });
     guardarFaviconCache(clave, { fallo: true });
   };

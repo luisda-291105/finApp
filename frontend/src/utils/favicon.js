@@ -1,6 +1,6 @@
 /**
  * @uso        Obtener el favicon de un sitio a partir de un dominio o URL
- * @funciones  normalizarDominio, normalizarTamanoFavicon, urlFaviconGoogle, urlFaviconRespaldo,
+ * @funciones  normalizarDominio, esDominioPrivado, normalizarTamanoFavicon, urlFaviconProveedor,
  *             claveCacheFavicon, obtenerFaviconCache, guardarFaviconCache, limpiarCacheFavicons
  * @datos      Dominio normalizado y URLs de favicon; caché en memoria por dominio y tamaño
  * @eventos    Ninguno
@@ -43,6 +43,26 @@ export function normalizarDominio(valor) {
   return dominio;
 }
 
+/** Evita enviar IP privadas o nombres locales a un proveedor externo. */
+export function esDominioPrivado(dominio) {
+  const host = normalizarDominio(dominio);
+  if (!host) return true;
+  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) return true;
+  if (host.includes(":")) return true;
+
+  const octetos = host.split(".").map(Number);
+  if (octetos.length !== 4 || octetos.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) {
+    return false;
+  }
+
+  return octetos[0] === 10
+    || octetos[0] === 127
+    || (octetos[0] === 172 && octetos[1] >= 16 && octetos[1] <= 31)
+    || (octetos[0] === 192 && octetos[1] === 168)
+    || (octetos[0] === 169 && octetos[1] === 254)
+    || octetos[0] === 0;
+}
+
 /**
  * Ajusta el tamaño solicitado al rango admitido por el servicio de favicons.
  *
@@ -69,16 +89,11 @@ export function urlFaviconGoogle(dominio, tamano = TAMANO_POR_DEFECTO) {
   return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(normalizado)}&sz=${normalizarTamanoFavicon(tamano)}`;
 }
 
-/**
- * URL de respaldo: el `/favicon.ico` del propio dominio.
- *
- * @param {string} dominio dominio o URL
- * @returns {string} URL de respaldo o cadena vacía si el dominio no es válido
- */
-export function urlFaviconRespaldo(dominio) {
+/** URL del proveedor de favicon, con respuesta de imagen genérica cuando el sitio no tiene icono. */
+export function urlFaviconProveedor(dominio) {
   const normalizado = normalizarDominio(dominio);
-  if (!normalizado) return "";
-  return `https://${normalizado}/favicon.ico`;
+  if (!normalizado || esDominioPrivado(normalizado)) return "";
+  return `https://icon.horse/icon/${encodeURIComponent(normalizado)}`;
 }
 
 /** Clave estable usada por la caché de favicons. */
