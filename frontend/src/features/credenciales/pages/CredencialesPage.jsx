@@ -7,7 +7,7 @@
  * @usadoPor   App.jsx mediante la API pública de features/credenciales
  */
 import { useEffect, useRef, useState } from "react";
-import { Download, FileUp, KeyRound, Plus, Search, X } from "lucide-react";
+import { Download, FileUp, KeyRound, Plus, Search, Sparkles, X } from "lucide-react";
 import { Card } from "../../../components/ui";
 import CredencialCard from "../components/cards/CredencialCard";
 import ConfirmarEliminarCredencialModal from "../components/modals/ConfirmarEliminarCredencialModal";
@@ -20,7 +20,7 @@ import { guardarCredencial, revelarContrasena } from "../services/credencialesSe
 import { descargarCredenciales } from "../utils/credencialesArchivos";
 
 export default function CredencialesPage() {
-  const { credenciales, cargando, error, cargar, guardar, borrar, consultarTodas } = useCredenciales();
+  const { credenciales, cargando, error, cargar, buscarConIA, guardar, borrar, consultarTodas } = useCredenciales();
   const [termino, setTermino] = useState("");
   const [formularioAbierto, setFormularioAbierto] = useState(false);
   const [importacionAbierta, setImportacionAbierta] = useState(false);
@@ -207,14 +207,19 @@ export default function CredencialesPage() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="font-display text-xl font-semibold text-bg-dark">Tus accesos</h2>
-            <p className="text-sm text-slate-text">Busca por nombre, dominio, IP o usuario.</p>
+            <p className="text-sm text-slate-text">Busca por nombre, dominio, IP o usuario, o pregunta por un sitio.</p>
           </div>
-          <label className="relative block w-full sm:max-w-sm">
-            <span className="sr-only">Buscar credenciales</span>
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-text" aria-hidden="true" />
-            <input type="search" value={termino} onChange={(evento) => setTermino(evento.target.value)} placeholder="Buscar credenciales" className="min-h-11 w-full rounded-xl border border-border-line bg-white py-2 pl-10 pr-11 text-bg-dark outline-none focus:border-emerald-primary focus:ring-2 focus:ring-emerald-primary/20" />
-            {termino && <button type="button" onClick={() => setTermino("")} aria-label="Limpiar búsqueda" className="absolute right-1 top-1 grid h-9 w-9 place-items-center rounded-lg text-slate-text hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"><X className="h-4 w-4" aria-hidden="true" /></button>}
-          </label>
+          <div className="flex w-full flex-col gap-2 sm:max-w-md sm:flex-row">
+            <label className="relative block w-full">
+              <span className="sr-only">Buscar credenciales</span>
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-text" aria-hidden="true" />
+              <input type="search" value={termino} onChange={(evento) => setTermino(evento.target.value)} placeholder="Buscar credenciales" className="min-h-11 w-full rounded-xl border border-border-line bg-white py-2 pl-10 pr-11 text-bg-dark outline-none focus:border-emerald-primary focus:ring-2 focus:ring-emerald-primary/20" />
+              {termino && <button type="button" onClick={() => setTermino("")} aria-label="Limpiar búsqueda" className="absolute right-1 top-1 grid h-9 w-9 place-items-center rounded-lg text-slate-text hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"><X className="h-4 w-4" aria-hidden="true" /></button>}
+            </label>
+            <button type="button" onClick={() => buscarConIA(termino)} disabled={!termino.trim() || cargando} aria-label="Buscar credenciales por sitio con IA" className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-emerald-primary/30 bg-emerald-primary/10 px-4 text-sm font-semibold text-emerald-primary hover:bg-emerald-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary disabled:cursor-not-allowed disabled:opacity-50">
+              <Sparkles className="h-4 w-4" aria-hidden="true" /> Buscar con IA
+            </button>
+          </div>
         </div>
 
         {aviso && <p role="status" className="rounded-xl bg-emerald-primary/10 px-4 py-3 text-sm text-emerald-primary">{aviso}</p>}

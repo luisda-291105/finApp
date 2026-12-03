@@ -18,6 +18,17 @@ export function listarCredenciales(termino = "") {
   );
 }
 
+/**
+ * Busca credenciales propias por sitio o dominio usando el asistente.
+ * La IA solo recibe dominios; nunca usuarios ni contraseñas.
+ * @param {string} consulta
+ */
+export function buscarCredencialesIA(consulta) {
+  return obtener(
+    `${getEndpoint("credencial.base")}/buscar-ia?consulta=${encodeURIComponent(consulta.trim())}`,
+  );
+}
+
 /** @param {object} datos @param {string} [idCredencial] */
 export function guardarCredencial(datos, idCredencial) {
   if (idCredencial) {
