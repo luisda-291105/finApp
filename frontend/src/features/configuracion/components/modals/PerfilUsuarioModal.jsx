@@ -4,7 +4,7 @@
  * @datos      Usuario activo de UsuarioActivoContext: idUsuario, nombre, contrasena editable; correo y
  *             teléfono fijos «No registrado». Envía PUT /usuario/{idUsuario} vía usuarioServicio.actualizarUsuario
  * @eventos    submit del formulario, botón «Modificar», cierre con X/Escape/clic fuera
- * @estados    idUsuario, nombre, contrasena, modoEdicion, cargando, error
+ * @estados    identificacion, nombre, correo, telefono, contrasena, modoEdicion, cargando, error
  * @usadoPor   ConfiguracionPage
  */
 import { useEffect, useRef, useState } from "react";
@@ -31,6 +31,7 @@ function clasesCampo(bloqueado) {
   }`;
 }
 
+/** perfil.iniciales: calcula el avatar con el nombre visible. */
 function inicialesUsuario(nombre) {
   return (
     String(nombre || "U")
@@ -44,9 +45,10 @@ function inicialesUsuario(nombre) {
   );
 }
 
+/** perfil.modal: edita identificacion sin cambiar el UUID interno. */
 export default function PerfilUsuarioModal({ abierto, alCerrar, triggerRef }) {
   const { usuario, guardarUsuario } = useUsuarioActivo();
-  const [idUsuario, setIdUsuario] = useState("");
+  const [identificacion, setIdentificacion] = useState("");
   const [nombre, setNombre] = useState("");
   const [correo, setCorreo] = useState("");
   const [telefono, setTelefono] = useState("");
@@ -55,8 +57,9 @@ export default function PerfilUsuarioModal({ abierto, alCerrar, triggerRef }) {
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState("");
 
+  // perfil.reset: repone los datos guardados y limpia errores.
   const reiniciarCampos = () => {
-    setIdUsuario(usuario?.idUsuario || "");
+    setIdentificacion(usuario?.identificacion || usuario?.idUsuario || "");
     setNombre(usuario?.nombre || "");
     setCorreo(usuario?.correo || "");
     setTelefono(usuario?.telefono || "");
@@ -65,15 +68,17 @@ export default function PerfilUsuarioModal({ abierto, alCerrar, triggerRef }) {
     setError("");
   };
 
+  // perfil.close: restaura los campos antes de cerrar.
   const cerrar = () => {
     if (cargando) return;
     reiniciarCampos();
     alCerrar();
   };
 
+  // perfil.sync: carga el perfil activo al abrir el modal.
   useEffect(() => {
     if (!abierto) {
-      setIdUsuario("");
+      setIdentificacion("");
       setNombre("");
       setCorreo("");
       setTelefono("");
@@ -83,7 +88,7 @@ export default function PerfilUsuarioModal({ abierto, alCerrar, triggerRef }) {
       setError("");
       return;
     }
-    setIdUsuario(usuario?.idUsuario || "");
+    setIdentificacion(usuario?.identificacion || usuario?.idUsuario || "");
     setNombre(usuario?.nombre || "");
     setCorreo(usuario?.correo || "");
     setTelefono(usuario?.telefono || "");
@@ -93,16 +98,17 @@ export default function PerfilUsuarioModal({ abierto, alCerrar, triggerRef }) {
     setCargando(false);
   }, [abierto, usuario]);
 
+  // perfil.save: guarda los campos editables y conserva el UUID.
   const manejarSubmit = async (evento) => {
     evento.preventDefault();
     if (cargando) return;
 
-    const idUsuarioLimpio = idUsuario.trim();
+    const identificacionLimpia = identificacion.trim();
     const nombreLimpio = nombre.trim();
-    const idUsuarioOriginal = usuario?.idUsuario || idUsuarioLimpio;
+    const idUsuarioOriginal = usuario?.idUsuario || "";
     const fechaCreacion = usuario?.fechaCreacion || fechaLocalISO();
 
-    if (!idUsuarioLimpio) {
+    if (!identificacionLimpia) {
       setError("La cédula o identificación es obligatoria.");
       return;
     }
@@ -137,14 +143,17 @@ export default function PerfilUsuarioModal({ abierto, alCerrar, triggerRef }) {
 
     try {
       const respuesta = await actualizarUsuario(idUsuarioOriginal, {
-        idUsuario: idUsuarioLimpio,
+        identificacion: identificacionLimpia,
         nombre: nombreLimpio,
         correo: correoLimpio,
         telefono: telefonoLimpio,
         contrasena,
       });
       const datosActualizados = respuesta?.datos || respuesta;
-      if (datosActualizados?.idUsuario !== idUsuarioLimpio) {
+      if (
+        datosActualizados?.idUsuario !== idUsuarioOriginal ||
+        !datosActualizados?.identificacion
+      ) {
         throw new Error(
           "El servidor no confirmó la identificación actualizada. Vuelve a intentarlo.",
         );
@@ -175,8 +184,9 @@ export default function PerfilUsuarioModal({ abierto, alCerrar, triggerRef }) {
   if (!abierto) return null;
 
   const bloqueado = !modoEdicion;
+  // perfil.cancel: descarta cambios pendientes.
   const cancelarEdicion = () => {
-    setIdUsuario(usuario?.idUsuario || "");
+    setIdentificacion(usuario?.identificacion || usuario?.idUsuario || "");
     setNombre(usuario?.nombre || "");
     setCorreo(usuario?.correo || "");
     setTelefono(usuario?.telefono || "");
@@ -185,6 +195,7 @@ export default function PerfilUsuarioModal({ abierto, alCerrar, triggerRef }) {
     setModoEdicion(false);
   };
 
+  // perfil.card: muestra un dato de cuenta con su estado vacio.
   const tarjetaDato = (Icono, etiqueta, valor, vacio) => (
     <div className="flex min-w-0 items-start gap-3 rounded-xl border border-border-line/30 bg-bg-cream/50 p-3">
       <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-primary/10 text-emerald-primary">
@@ -238,7 +249,7 @@ export default function PerfilUsuarioModal({ abierto, alCerrar, triggerRef }) {
                 {tarjetaDato(
                   Fingerprint,
                   "Identificación",
-                  idUsuario,
+                  identificacion,
                   "No registrada",
                 )}
                 {tarjetaDato(UserRound, "Nombre", nombre, "No registrado")}
@@ -283,8 +294,8 @@ export default function PerfilUsuarioModal({ abierto, alCerrar, triggerRef }) {
               <input
                 id="perfil-id"
                 type="text"
-                value={idUsuario}
-                onChange={(evento) => setIdUsuario(evento.target.value)}
+                value={identificacion}
+                onChange={(evento) => setIdentificacion(evento.target.value)}
                 readOnly={bloqueado}
                 className={clasesCampo(bloqueado)}
               />
