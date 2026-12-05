@@ -62,12 +62,12 @@ const renderSidebarNavContenido = (
 
 describe("SidebarNavContenido", () => {
   describe("renderizado de enlaces de navegación", () => {
-    it("renderiza 8 NavLink con href e iconos correctos", () => {
+    it("renderiza 9 NavLink con href e iconos correctos", () => {
       renderSidebarNavContenido();
 
-      // Verificar los ocho enlaces de la navegación lateral.
+      // Verificar los nueve enlaces de la navegación lateral.
       const links = screen.getAllByRole("link");
-      expect(links).toHaveLength(8);
+      expect(links).toHaveLength(9);
 
       // Verificar cada enlace con su ruta, icono y etiqueta
       const inicioLink = screen.getByRole("link", { name: /Inicio/i });
@@ -123,7 +123,7 @@ describe("SidebarNavContenido", () => {
       // Buscar todos los svg dentro de los links de navegación
       const nav = screen.getByRole("navigation");
       const svgs = nav.querySelectorAll("a svg");
-      expect(svgs.length).toBe(8);
+      expect(svgs.length).toBe(9);
       svgs.forEach((svg) => {
         expect(svg.classList.contains("flex-shrink-0")).toBe(true);
         expect(svg.classList.contains("w-6")).toBe(true);

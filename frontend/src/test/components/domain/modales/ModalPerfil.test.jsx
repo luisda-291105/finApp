@@ -38,6 +38,7 @@ vi.mock("../../../../features/auth/services", async (importOriginal) => ({
 
 const USUARIO = {
   idUsuario: "123456",
+  identificacion: "123456",
   nombre: "Ana Pérez",
   fechaCreacion: "2026-01-15",
 };
@@ -95,6 +96,7 @@ beforeEach(() => {
   // Mock obtenerUsuarioActivo para que devuelva el usuario (el provider lo llama al montarse)
   obtenerUsuarioActivo.mockResolvedValue({ datos: USUARIO });
   actualizarUsuario.mockResolvedValue({
+    identificacion: USUARIO.identificacion,
     idUsuario: USUARIO.idUsuario,
     nombre: "Ana Actualizada",
     fechaCreacion: USUARIO.fechaCreacion,
@@ -183,7 +185,7 @@ describe("ModalPerfilUsuario (perfil)", () => {
 
     await waitFor(() => {
       expect(actualizarUsuario).toHaveBeenCalledWith(USUARIO.idUsuario, {
-        idUsuario: USUARIO.idUsuario,
+        identificacion: USUARIO.identificacion,
         nombre: "Ana Actualizada",
         correo: "",
         telefono: "",

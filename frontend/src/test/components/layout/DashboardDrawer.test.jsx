@@ -330,7 +330,7 @@ describe("DashboardDrawer", () => {
       document.body.removeChild(externo);
     });
 
-    it("elementos enfocables: la «X» + 8 enlaces + el avatar del menú (10), en orden", () => {
+    it("elementos enfocables: la «X» + 9 enlaces + el avatar del menú (11), en orden", () => {
       renderDrawer({ abierto: true });
 
       const panel = obtenerPanel();
@@ -339,7 +339,7 @@ describe("DashboardDrawer", () => {
       );
 
       // Orden de tabulación: el cromo superior (la «X») precede al contenido del menú.
-      expect(focusables.length).toBe(10);
+      expect(focusables.length).toBe(11);
       expect(focusables[0].getAttribute("aria-label")).toBe("Cerrar menú");
       expect(focusables[1].tagName).toBe("A"); // Inicio
       expect(focusables[2].tagName).toBe("A"); // Tarjetas
@@ -355,11 +355,12 @@ describe("DashboardDrawer", () => {
       expect(focusables[8].getAttribute("href")).toBe(
         "/dashboard/almacenamiento",
       );
-      expect(focusables[9].tagName).toBe("BUTTON"); // Avatar
-      expect(focusables[9].getAttribute("aria-label")).toContain("Cuenta de");
+      expect(focusables[9].getAttribute("href")).toBe("/dashboard/contrasenas");
+      expect(focusables[10].tagName).toBe("BUTTON"); // Avatar
+      expect(focusables[10].getAttribute("aria-label")).toContain("Cuenta de");
     });
 
-    it("ancla el avatar al fondo del menú, tras los ocho enlaces, dentro del nav", () => {
+    it("ancla el avatar al fondo del menú, tras los nueve enlaces, dentro del nav", () => {
       renderDrawer({ abierto: true });
 
       const panel = obtenerPanel();
@@ -369,7 +370,7 @@ describe("DashboardDrawer", () => {
       const links = [...nav.querySelectorAll("a[href]")];
       const avatar = nav.querySelector("button[aria-label^='Cuenta de']");
 
-      expect(links).toHaveLength(8);
+      expect(links).toHaveLength(9);
       expect(nav.lastElementChild).toBe(avatar);
       expect(avatar).toBeTruthy();
       expect(avatar.className).toMatch(/\bmt-auto\b/);
@@ -503,7 +504,7 @@ describe("DashboardDrawer", () => {
 
       // Verificar los enlaces (NavLink renderiza <a> con href).
       const links = panel.querySelectorAll("a[href]");
-      expect(links.length).toBe(8);
+      expect(links.length).toBe(9);
 
       // Verificar avatar button
       const avatarButton = panel.querySelector(

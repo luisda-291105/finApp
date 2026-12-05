@@ -100,7 +100,7 @@ const MOVIMIENTOS = [
     categoria: "Gasolina",
     tipo: "GASTO",
     monto: 11000,
-    fecha: "2026-11-05",
+    fecha: `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}-05`,
   },
 ];
 

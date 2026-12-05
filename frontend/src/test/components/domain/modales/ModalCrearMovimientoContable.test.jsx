@@ -163,7 +163,7 @@ describe("ModalCrearMovimientoContable: origen del dinero", () => {
       "fijo-gasto",
     );
     await usuario.type(within(dialogo).getByLabelText(/Monto/), "5000");
-    await usuario.type(within(dialogo).getByLabelText(/Categoría/), "Mercado");
+    await usuario.selectOptions(within(dialogo).getByLabelText(/Categoría/), "Alimentación");
     await usuario.selectOptions(
       within(dialogo).getByLabelText("¿De dónde salió el dinero?"),
       "EFECTIVO",
@@ -225,9 +225,10 @@ describe("ModalCrearMovimientoContable: origen del dinero", () => {
     const dialogo = screen.getByRole("dialog", { name: "Nuevo movimiento" });
     const fecha = within(dialogo).getByLabelText("Fecha");
     await usuario.click(fecha);
-    const dia = within(dialogo).getByRole("button", {
-      name: /Miércoles, 18 de noviembre de 2026/i,
-    });
+    const dia = within(dialogo)
+      .getAllByRole("button")
+      .find((boton) => /,\s+\d+ de .+ de \d{4}$/i.test(boton.getAttribute("aria-label") || ""));
+    expect(dia).toBeTruthy();
     fireEvent.keyDown(dia, { key: "Escape" });
     expect(
       within(dialogo).queryByRole("dialog", { name: "Elegir fecha" }),
