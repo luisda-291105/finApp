@@ -11,10 +11,21 @@ class LoginSchema(EsquemaProhibido):
 
 
 class RegistroSchema(EsquemaProhibido):
+    identificacion: str | None = Field(default=None, max_length=50)
     nombre: str = Field(min_length=3, max_length=50)
     correo: EmailStr | None = None
     telefono: str | None = None
     contrasena: str = Field(min_length=8, max_length=128)
+
+    @field_validator("identificacion")
+    @classmethod
+    def validar_identificacion(cls, valor: str | None) -> str | None:
+        if valor is None:
+            return None
+        limpio = valor.replace(".", "").replace("-", "").replace(" ", "")
+        if not limpio.isdigit() or not 6 <= len(limpio) <= 12:
+            raise ValueError("identificacion invalida")
+        return limpio
 
     @field_validator("nombre")
     @classmethod

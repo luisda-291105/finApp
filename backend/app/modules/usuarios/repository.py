@@ -28,10 +28,11 @@ def conexion() -> Iterator[Connection]:
 def buscar_por_identificador(db: Connection, identificador: str) -> list[dict[str, Any]]:
     sql = text(
         """
-        SELECT id_usuario, nombre, correo, telefono, contrasena,
+        SELECT id_usuario, identificacion, nombre, correo, telefono, contrasena,
                fecha_creacion
         FROM usuario
         WHERE nombre = :identificador
+           OR identificacion = :identificador
            OR correo = :identificador
            OR telefono = :telefono_identificador
         LIMIT 2
@@ -56,7 +57,7 @@ def buscar_por_id(db: Connection, id_usuario: str) -> dict[str, Any] | None:
         db.execute(
             text(
                 """
-            SELECT id_usuario, nombre, correo, telefono,
+            SELECT id_usuario, identificacion, nombre, correo, telefono,
                    contrasena, fecha_creacion
             FROM usuario
             WHERE id_usuario = :id_usuario
@@ -76,6 +77,7 @@ def contar_usuario(db: Connection) -> int:
 
 def existe_valor(db: Connection, columna: str, valor: str) -> bool:
     consultas = {
+        "identificacion": "SELECT 1 FROM usuario WHERE identificacion = :valor LIMIT 1",
         "nombre": "SELECT 1 FROM usuario WHERE nombre = :valor LIMIT 1",
         "correo": "SELECT 1 FROM usuario WHERE correo = :valor LIMIT 1",
         "telefono": "SELECT 1 FROM usuario WHERE telefono = :valor LIMIT 1",
@@ -91,10 +93,10 @@ def crear_usuario(db: Connection, usuario: dict[str, Any]) -> dict[str, Any] | N
         text(
             """
             INSERT INTO usuario
-                (id_usuario, nombre, correo, telefono,
+                (id_usuario, identificacion, nombre, correo, telefono,
                  contrasena, fecha_creacion)
             VALUES
-                (:id_usuario, :nombre, :correo, :telefono,
+                (:id_usuario, :identificacion, :nombre, :correo, :telefono,
                  :contrasena, CURDATE())
             """
         ),

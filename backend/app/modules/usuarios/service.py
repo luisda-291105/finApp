@@ -27,6 +27,11 @@ def registrar(db: Connection, datos: RegistroSchema) -> dict[str, Any]:
     nombre = normalizar_nombre(datos.nombre)
     correo = datos.correo
     telefono = datos.telefono
+    identificacion = datos.identificacion or str(uuid.uuid4())
+    identificacion = identificacion.replace(".", "").replace("-", "").replace(" ", "")
+
+    if existe_valor(db, "identificacion", identificacion):
+        raise UsuarioDominioError("IDENTIFICATION_TAKEN", "identificacion")
 
     for columna, valor in (
         ("nombre", nombre),
@@ -46,6 +51,7 @@ def registrar(db: Connection, datos: RegistroSchema) -> dict[str, Any]:
         db,
         {
             "id_usuario": id_usuario,
+            "identificacion": identificacion,
             "nombre": nombre,
             "correo": correo,
             "telefono": telefono,

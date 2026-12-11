@@ -156,6 +156,7 @@ def registrar_usuario(datos: RegistroSchema) -> JSONResponse:
         )
     usuario = {
         "idUsuario": creado["id_usuario"],
+        "identificacion": creado["identificacion"],
         "nombre": creado["nombre"],
         "correo": creado["correo"],
         "telefono": creado["telefono"],
@@ -207,6 +208,7 @@ def login(datos: LoginSchema, request: Request) -> JSONResponse:
     token = emitir(usuario["id_usuario"])
     publico = {
         "idUsuario": usuario["id_usuario"],
+        "identificacion": usuario["identificacion"],
         "nombre": usuario["nombre"],
         "correo": usuario["correo"],
         "telefono": usuario["telefono"],
@@ -241,6 +243,7 @@ def usuario_activo(request: Request) -> JSONResponse:
         )
     publico = {
         "idUsuario": usuario["id_usuario"],
+        "identificacion": usuario["identificacion"],
         "nombre": usuario["nombre"],
         "correo": usuario["correo"],
         "telefono": usuario["telefono"],

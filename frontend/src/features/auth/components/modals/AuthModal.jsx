@@ -75,6 +75,7 @@ export default function AuthModal({
   const { guardarUsuario } = useUsuarioActivo();
   const [modo, setModo] = useState(modoInicial);
   const [idUsuario, setIdUsuario] = useState("");
+  const [identificacion, setIdentificacion] = useState("");
   const [nombre, setNombre] = useState("");
   const [correo, setCorreo] = useState("");
   const [telefono, setTelefono] = useState("");
@@ -196,6 +197,17 @@ export default function AuthModal({
         setCargando(false);
         return;
       }
+      const identificacionLimpia = identificacion
+        .trim()
+        .replace(/[.\-\s]/g, "");
+      if (
+        identificacionLimpia &&
+        (!/^\d{6,12}$/.test(identificacionLimpia))
+      ) {
+        setMensaje("La identificación debe tener entre 6 y 12 dígitos.");
+        setCargando(false);
+        return;
+      }
       if (correoLimpio && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoLimpio)) {
         setMensaje("Ingresa un correo electrónico válido.");
         setCargando(false);
@@ -218,6 +230,7 @@ export default function AuthModal({
       }
 
       await crearUsuario({
+        identificacion: identificacion.trim() || undefined,
         nombre: nombreLimpio,
         correo: correoLimpio,
         telefono: telefonoLimpio,
@@ -362,10 +375,12 @@ export default function AuthModal({
                 />
               ) : (
                 <RegistroForm
+                  identificacion={identificacion}
                   nombre={nombre}
                   correo={correo}
                   telefono={telefono}
                   contrasena={contrasena}
+                  alCambiarIdentificacion={setIdentificacion}
                   alCambiarNombre={setNombre}
                   alCambiarCorreo={setCorreo}
                   alCambiarTelefono={setTelefono}
