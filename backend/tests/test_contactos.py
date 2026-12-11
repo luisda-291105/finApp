@@ -17,6 +17,22 @@ def test_contacto_acepta_faltantes() -> None:
     assert contacto.telefono is None
 
 
+def test_contacto_campos_profesionales_son_opcionales() -> None:
+    contacto = ContactoCrear(
+        nombre="Laura Gomez",
+        telefono="+573001234567",
+        correo=None,
+        notas=None,
+        cargo=None,
+        empresa=None,
+    )
+
+    assert contacto.correo is None
+    assert contacto.notas is None
+    assert contacto.cargo is None
+    assert contacto.empresa is None
+
+
 def test_busqueda_escapa_contains() -> None:
     assert escapar_contains("100%_x") == r"100\%\_x"
 

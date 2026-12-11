@@ -89,7 +89,7 @@ describe("PaginaDashboardContactos", () => {
       expect.objectContaining({
         nombre: "Laura Gómez",
         telefono: "3001234567",
-        usuario: { idUsuario: "usuario-prueba" },
+        notas: "Gastos compartidos",
       }),
     );
   });

@@ -8,9 +8,9 @@ class EsquemaEstricto(BaseModel):
 
 
 class ContactoCrear(EsquemaEstricto):
-    nombre: str | None = Field(default=None, max_length=100)
+    nombre: str = Field(min_length=1, max_length=100)
     telefono: str | None = Field(default=None, max_length=32)
-    correo: EmailStr | None = None
+    correo: EmailStr | None = Field(default=None, max_length=254)
     notas: str | None = Field(default=None, max_length=500)
     cargo: str | None = Field(default=None, max_length=150)
     empresa: str | None = Field(default=None, max_length=150)

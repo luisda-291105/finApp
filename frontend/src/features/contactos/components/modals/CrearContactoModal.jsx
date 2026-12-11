@@ -74,14 +74,13 @@ export default function CrearContactoModal({
     }
     setCargando(true);
     setError("");
-    const fecha = new Date();
     const payload = {
-      ...valores,
-      idContacto:
-        globalThis.crypto?.randomUUID?.() ||
-        `finapp-${Date.now()}-${Math.random().toString(16).slice(2)}`,
-      fechaCreacion: `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, "0")}-${String(fecha.getDate()).padStart(2, "0")}`,
-      usuario: { idUsuario: usuario.idUsuario },
+      nombre: String(valores.nombre ?? "").trim(),
+      telefono: String(valores.telefono ?? "").trim() || null,
+      correo: String(valores.correo ?? "").trim() || null,
+      notas: String(valores.notas ?? "").trim() || null,
+      cargo: String(valores.cargo ?? "").trim() || null,
+      empresa: String(valores.empresa ?? "").trim() || null,
     };
     try {
       const guardado = await crearContacto(payload);
