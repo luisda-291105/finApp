@@ -17,8 +17,8 @@ class CredencialCrear(EsquemaEstricto):
 
     @model_validator(mode="after")
     def no_vacio(self) -> CredencialCrear:
-        if not any((self.titulo, self.usuario, self.contrasena)):
-            raise ValueError("Se requiere titulo, usuario o contraseña.")
+        if not any((self.nombre, self.dominio, self.ip)):
+            raise ValueError("Se requiere nombre, dominio o IP.")
         return self
 
     @field_validator("contrasena")

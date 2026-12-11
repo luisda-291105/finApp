@@ -65,7 +65,13 @@ def buscar(usuario_id: str, db: Connection, termino: str, limit: int = 50) -> li
     return [dict(row) for row in filas]
 
 
-def crear(usuario_id: str, db: Connection, datos: dict[str, Any], secreto: str) -> dict[str, Any]:
+def crear(
+    usuario_id: str,
+    db: Connection,
+    datos: dict[str, Any],
+    secreto: str,
+    contrasena_presente: bool = True,
+) -> dict[str, Any]:
     usuario_id = _propios(usuario_id)
     titulo = datos.get("titulo")
     nombre = datos.get("nombre")
@@ -81,10 +87,10 @@ def crear(usuario_id: str, db: Connection, datos: dict[str, Any], secreto: str) 
             """
             INSERT INTO credencial
             (id_credencial,id_usuario,titulo,nombre,dominio,ip,recurso,
-             usuario_acceso,secreto_cifrado,falta_titulo,falta_contrasena)
+             usuario_acceso,secreto_cifrado,imagen_url,falta_titulo,falta_contrasena)
             VALUES
             (:id,:usuario,:titulo,:nombre,:dominio,:ip,:recurso,
-             :usuario_acceso,:secreto,:falta_titulo,:falta_contrasena)
+             :usuario_acceso,:secreto,:imagen_url,:falta_titulo,:falta_contrasena)
             """
         ),
         {
@@ -97,8 +103,9 @@ def crear(usuario_id: str, db: Connection, datos: dict[str, Any], secreto: str) 
             "recurso": recurso,
             "usuario_acceso": usuario_acceso,
             "secreto": secreto,
+            "imagen_url": datos.get("imagen"),
             "falta_titulo": not bool(titulo),
-            "falta_contrasena": not bool(secreto),
+            "falta_contrasena": not contrasena_presente,
         },
     )
     return obtener(usuario_id, db, id_credencial) or {}
@@ -125,6 +132,7 @@ def actualizar(
             UPDATE credencial SET
                 titulo=:titulo,nombre=:nombre,dominio=:dominio,ip=:ip,recurso=:recurso,
                 usuario_acceso=:usuario_acceso,secreto_cifrado=:secreto,
+                imagen_url=:imagen_url,
                 falta_titulo=:falta_titulo,falta_contrasena=:falta_contrasena,
                 fecha_actualizacion=CURRENT_TIMESTAMP
             WHERE id_credencial=:id AND id_usuario=:usuario_id
@@ -140,6 +148,7 @@ def actualizar(
             "recurso": recurso,
             "usuario_acceso": usuario_acceso,
             "secreto": secreto_final,
+            "imagen_url": datos.get("imagen"),
             "falta_titulo": not bool(titulo),
             "falta_contrasena": not bool(secreto_final),
         },

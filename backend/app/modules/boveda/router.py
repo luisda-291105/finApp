@@ -30,7 +30,7 @@ ARCHIVO_IMAGEN = File(...)
 
 
 def publico(fila: dict[str, Any]) -> Any:
-    return json_safe({
+    datos = {
         key: fila.get(key)
         for key in (
             "id_credencial",
@@ -40,12 +40,15 @@ def publico(fila: dict[str, Any]) -> Any:
             "ip",
             "recurso",
             "usuario_acceso",
+            "imagen_url",
             "falta_titulo",
             "falta_contrasena",
             "fecha_creacion",
             "fecha_actualizacion",
         )
-    })
+    }
+    datos["imagen"] = fila.get("imagen_url")
+    return json_safe(datos)
 
 
 @router.get("/faltantes")
@@ -106,11 +109,8 @@ def crear_credencial(datos: CredencialCrear, request: Request) -> Any:
     usuario_id = usuario_actual(request)
     fila_datos = datos.model_dump()
     contrasena = fila_datos.pop("contrasena", None)
-    if contrasena is None:
-        return JSONResponse(
-            status_code=422, content={"tipo": "error", "mensaje": "Contraseña obligatoria."}
-        )
-    secreto = cifrar(contrasena)
+    contrasena_presente = bool(contrasena)
+    secreto = cifrar(contrasena) if contrasena_presente else cifrar("")
     with conexion() as db:
         duplicados = coincidencias(usuario_id, db, fila_datos)
         if len(duplicados) >= 2:
@@ -122,7 +122,13 @@ def crear_credencial(datos: CredencialCrear, request: Request) -> Any:
                 },
             )
         try:
-            fila = crear(usuario_id, db, fila_datos, secreto)
+            fila = crear(
+                usuario_id,
+                db,
+                fila_datos,
+                secreto,
+                contrasena_presente,
+            )
         except IntegrityError:
             return JSONResponse(
                 status_code=409,

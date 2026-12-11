@@ -61,12 +61,12 @@ export default function CredencialFormularioModal({
   useEffect(() => {
     if (!abierto) return;
     setValores({
-      nombre: credencial?.nombre || (!credencial?.dominio && !credencial?.ip ? credencial?.recurso : ""),
-      dominio: credencial?.dominio || "",
-      ip: credencial?.ip || "",
-      usuario: credencial?.usuario || "",
+      nombre: String(credencial?.nombre || (!credencial?.dominio && !credencial?.ip ? credencial?.recurso : "") || ""),
+      dominio: String(credencial?.dominio || ""),
+      ip: String(credencial?.ip || ""),
+      usuario: String(credencial?.usuario || ""),
       contrasena: "",
-      imagen: credencial?.imagen || "",
+      imagen: String(credencial?.imagen || ""),
     });
     setError("");
     setMostrarContrasena(false);

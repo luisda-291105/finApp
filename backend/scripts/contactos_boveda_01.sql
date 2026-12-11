@@ -74,6 +74,7 @@ CREATE TABLE IF NOT EXISTS credencial (
     recurso VARCHAR(255) NOT NULL DEFAULT '',
     usuario_acceso VARCHAR(255) NULL,
     secreto_cifrado VARCHAR(4096) NOT NULL,
+    imagen_url VARCHAR(2048) NULL,
     imagen_tipo VARCHAR(32) NULL,
     imagen_data LONGBLOB NULL,
     falta_titulo BOOLEAN NOT NULL DEFAULT FALSE,
