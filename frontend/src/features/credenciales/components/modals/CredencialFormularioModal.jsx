@@ -158,22 +158,24 @@ export default function CredencialFormularioModal({
 
   const enviar = (evento) => {
     evento.preventDefault();
-    const nombre = valores.nombre.trim();
-    const dominio = valores.dominio.trim();
-    const ip = valores.ip.trim();
+    const nombre = (valores.nombre ?? "").trim();
+    const dominio = (valores.dominio ?? "").trim();
+    const ip = (valores.ip ?? "").trim();
+    const usuario = (valores.usuario ?? "").trim();
+    const contrasena = (valores.contrasena ?? "").trim();
     if (!nombre && !dominio && !ip) {
       setError("Completa al menos uno de estos campos: nombre, dominio o IP.");
       return;
     }
-    if (nombre.length > 255 || dominio.length > 255 || ip.length > 45 || valores.usuario.trim().length > 255) {
+    if (nombre.length > 255 || dominio.length > 255 || ip.length > 45 || usuario.length > 255) {
       setError("Nombre y dominio admiten hasta 255 caracteres, la IP 45 y el usuario 255.");
       return;
     }
-    if (valores.contrasena.length > 2048) {
+    if (contrasena.length > 2048) {
       setError("La contraseña admite hasta 2048 caracteres.");
       return;
     }
-    const imagen = valores.imagen.trim();
+    const imagen = (valores.imagen ?? "").trim();
     const imagenEsArchivo = imagen.startsWith("data:");
     if (!imagenEsArchivo && imagen && !/^https?:\/\//i.test(imagen)) {
       setError("La URL de la imagen debe empezar por http:// o https://.");
@@ -187,9 +189,9 @@ export default function CredencialFormularioModal({
       nombre,
       dominio,
       ip,
-      usuario: valores.usuario,
-      imagen: valores.imagen,
-      contrasena: valores.contrasena || null,
+      usuario,
+      imagen,
+      contrasena: contrasena || null,
     }, false);
   };
 
@@ -261,21 +263,15 @@ export default function CredencialFormularioModal({
                 <p className="mt-2 break-all text-xs text-slate-text">Origen de la imagen: {urlImagen}</p>
               ) : fuenteFavicon ? (
                 <p className="mt-2 break-all text-xs text-slate-text">Vista previa: icono del sitio {fuenteFavicon}</p>
-              ) : (
-                <p className="mt-2 text-xs text-slate-text">Vista previa: icono genérico hasta que agregues un dominio o una IP.</p>
-              )}
-              <p className="mt-2 text-xs text-slate-text">Pega una URL http(s) o elige un archivo PNG, JPG, GIF o WebP · máximo 2 MB</p>
+              ) : null}
             </div>
-            <p className="text-sm text-slate-text">Nombre, dominio e IP son opcionales; completa al menos uno para identificar la credencial.</p>
             <div>
               <label htmlFor="credencial-nombre" className="mb-1 block text-sm font-medium">Nombre <span className="font-normal text-slate-text">(opcional)</span></label>
               <input id="credencial-nombre" value={valores.nombre} onChange={(evento) => cambiar("nombre", normalizarNombreCredencial(evento.target.value))} maxLength={255} autoComplete="off" placeholder="Ej. coddy" className="min-h-12 w-full rounded-xl border border-border-line bg-white px-4 text-bg-dark outline-none focus:border-emerald-primary focus:ring-2 focus:ring-emerald-primary/20" />
-              <p className="mt-1 text-xs text-slate-text">Se conserva solo el texto anterior al primer punto; se ignoran http, https y www.</p>
             </div>
             <div>
               <label htmlFor="credencial-dominio" className="mb-1 block text-sm font-medium">Dominio <span className="font-normal text-slate-text">(opcional)</span></label>
               <input id="credencial-dominio" value={valores.dominio} onChange={(evento) => cambiarDominio(evento.target.value)} maxLength={255} autoComplete="url" placeholder="Ej. servidor.example.com" className="min-h-12 w-full rounded-xl border border-border-line bg-white px-4 text-bg-dark outline-none focus:border-emerald-primary focus:ring-2 focus:ring-emerald-primary/20" />
-              <p className="mt-1 text-xs text-slate-text">El nombre se sugiere desde el dominio y puedes cambiarlo.</p>
             </div>
             <div>
               <label htmlFor="credencial-ip" className="mb-1 block text-sm font-medium">IP <span className="font-normal text-slate-text">(opcional)</span></label>

@@ -5,6 +5,7 @@ from fastapi import APIRouter, File, Request, UploadFile
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 
 from app.modules.boveda.repository import (
     actualizar,
@@ -21,7 +22,7 @@ from app.modules.boveda.schemas import (
 from app.modules.boveda.service import clasificar, coincidencias
 from app.modules.usuarios.repository import conexion
 from app.shared.criptografia import cifrar, descifrar
-from app.shared.http import usuario_actual
+from app.shared.http import json_safe, usuario_actual
 
 router = APIRouter(prefix="/credencial", tags=["credenciales"])
 ARCHIVO_IMPORTACION = File(...)
@@ -29,7 +30,7 @@ ARCHIVO_IMAGEN = File(...)
 
 
 def publico(fila: dict[str, Any]) -> Any:
-    return {
+    return json_safe({
         key: fila.get(key)
         for key in (
             "id_credencial",
@@ -44,7 +45,7 @@ def publico(fila: dict[str, Any]) -> Any:
             "fecha_creacion",
             "fecha_actualizacion",
         )
-    }
+    })
 
 
 @router.get("/faltantes")
@@ -120,7 +121,13 @@ def crear_credencial(datos: CredencialCrear, request: Request) -> Any:
                     "datos": {"ids": [row["id_credencial"] for row in duplicados]},
                 },
             )
-        fila = crear(usuario_id, db, fila_datos, secreto)
+        try:
+            fila = crear(usuario_id, db, fila_datos, secreto)
+        except IntegrityError:
+            return JSONResponse(
+                status_code=409,
+                content={"tipo": "error", "datos": {"code": "CREDENCIAL_DUPLICADA"}},
+            )
     return JSONResponse(status_code=201, content={"tipo": "ok", "datos": publico(fila)})
 
 

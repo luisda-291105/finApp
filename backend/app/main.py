@@ -70,7 +70,7 @@ async def validation_handler(
     return respuesta(
         CodigoError.VALIDATION_ERROR,
         "Datos invalidos.",
-        400,
+        422,
         campos=campos,
     )
 

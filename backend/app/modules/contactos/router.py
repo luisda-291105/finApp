@@ -7,6 +7,7 @@ from fastapi import APIRouter, File, Request, UploadFile
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 
 from app.modules.contactos.repository import (
     actualizar,
@@ -31,7 +32,7 @@ from app.modules.contactos.service import (
     importar_previsualizar,
 )
 from app.modules.usuarios.repository import conexion
-from app.shared.http import usuario_actual
+from app.shared.http import json_safe, usuario_actual
 
 router = APIRouter(prefix="/contacto", tags=["contactos"])
 
@@ -212,16 +213,25 @@ def crear_contacto(datos: ContactoCrear, request: Request) -> Any:
         coincidencias = __import__(
             "app.modules.contactos.service", fromlist=["coincidencias"]
         ).coincidencias(usuario_id, db, datos.model_dump())
-        if len(coincidencias) >= 2:
+        if coincidencias:
             return JSONResponse(
                 status_code=409,
                 content={
                     "tipo": "error",
-                    "datos": {"coincidencias": [r["id_contacto"] for r in coincidencias]},
+                    "datos": {
+                        "code": "CONTACTO_DUPLICADO",
+                        "coincidencias": [r["id_contacto"] for r in coincidencias],
+                    },
                 },
             )
-        fila = crear(usuario_id, db, datos.model_dump())
-    return JSONResponse(status_code=201, content={"tipo": "ok", "datos": fila})
+        try:
+            fila = crear(usuario_id, db, datos.model_dump())
+        except IntegrityError:
+            return JSONResponse(
+                status_code=409,
+                content={"tipo": "error", "datos": {"code": "TELEFONO_DUPLICADO"}},
+            )
+    return JSONResponse(status_code=201, content=json_safe({"tipo": "ok", "datos": fila}))
 
 
 @router.put("/id/{id_contacto}")

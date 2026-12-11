@@ -22,6 +22,8 @@ export default defineConfig({
       "/health": { target: FASTAPI, changeOrigin: true },
       "/usuario/admin-login": { target: SPRING, changeOrigin: true },
       "/usuario": { target: FASTAPI, changeOrigin: true },
+      "/contacto": { target: FASTAPI, changeOrigin: true },
+      "/credencial": { target: FASTAPI, changeOrigin: true },
       "/api": { target: SPRING, changeOrigin: true },
       "/asistente": { target: SPRING, changeOrigin: true },
     },
