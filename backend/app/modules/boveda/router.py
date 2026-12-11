@@ -49,6 +49,7 @@ def publico(fila: dict[str, Any]) -> Any:
         )
     }
     datos["imagen"] = fila.get("imagen_url")
+    datos["idCredencial"] = fila.get("id_credencial")
     return json_safe(datos)
 
 

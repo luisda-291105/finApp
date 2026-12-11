@@ -17,7 +17,13 @@ function extraerLista(respuesta) {
   const datos = Array.isArray(respuesta)
     ? respuesta
     : respuesta?.data || respuesta?.content || respuesta?.datos || [];
-  return Array.isArray(datos) ? datos : [];
+  if (!Array.isArray(datos)) return [];
+  return datos.map((credencial) => ({
+    ...credencial,
+    idCredencial: String(
+      credencial?.idCredencial || credencial?.id_credencial || "",
+    ).trim(),
+  }));
 }
 
 export function useCredenciales() {

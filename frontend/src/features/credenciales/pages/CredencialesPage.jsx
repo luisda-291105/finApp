@@ -68,12 +68,22 @@ export default function CredencialesPage() {
   const abrirSecreto = async (evento, credencial) => {
     disparadorRef.current = evento.currentTarget;
     const solicitud = ++solicitudSecretoRef.current;
+    const idCredencial = String(
+      credencial?.idCredencial || credencial?.id_credencial || "",
+    ).trim();
+    if (!idCredencial) {
+      setCredencialRevelada(credencial);
+      setSecreto("");
+      setErrorSecreto("Esta credencial no tiene un identificador válido.");
+      setCargandoSecreto(false);
+      return;
+    }
     setCredencialRevelada(credencial);
     setSecreto("");
     setErrorSecreto("");
     setCargandoSecreto(true);
     try {
-      const respuesta = await revelarContrasena(credencial.idCredencial);
+      const respuesta = await revelarContrasena(idCredencial);
       if (solicitud === solicitudSecretoRef.current) {
         setSecreto(String(respuesta?.contrasena ?? ""));
       }
@@ -208,11 +218,11 @@ export default function CredencialesPage() {
           <p className="mt-1 max-w-xl text-sm text-slate-text">Guarda y consulta de forma privada los accesos a tus servicios y dispositivos.</p>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
-          <button ref={altaRef} type="button" onClick={(evento) => abrirFormulario(evento)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary focus-visible:ring-offset-2">
-            <Plus className="h-4 w-4" aria-hidden="true" /> Nueva credencial
+          <button ref={altaRef} type="button" onClick={(evento) => abrirFormulario(evento)} aria-label="Nueva credencial" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-emerald-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary focus-visible:ring-offset-2">
+            <Plus className="h-4 w-4" aria-hidden="true" />
           </button>
-          <button type="button" onClick={abrirImportacion} disabled={preparandoImportacion || cargando} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border-line bg-white px-4 py-2.5 text-sm font-semibold text-bg-dark hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary disabled:cursor-not-allowed disabled:opacity-50"><FileUp className="h-4 w-4" aria-hidden="true" />{preparandoImportacion ? "Preparando…" : "Importar"}</button>
-          <button type="button" onClick={abrirExportacion} disabled={preparandoExportacion || cargando} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border-line bg-white px-4 py-2.5 text-sm font-semibold text-bg-dark hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary disabled:cursor-not-allowed disabled:opacity-50"><Download className="h-4 w-4" aria-hidden="true" />{preparandoExportacion ? "Preparando…" : "Exportar"}</button>
+          <button type="button" onClick={abrirImportacion} disabled={preparandoImportacion || cargando} aria-label={preparandoImportacion ? "Preparando importación…" : "Importar"} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border-line bg-white px-4 py-2.5 text-sm font-semibold text-bg-dark hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary disabled:cursor-not-allowed disabled:opacity-50"><FileUp className="h-4 w-4" aria-hidden="true" /></button>
+          <button type="button" onClick={abrirExportacion} disabled={preparandoExportacion || cargando} aria-label={preparandoExportacion ? "Preparando exportación…" : "Exportar"} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border-line bg-white px-4 py-2.5 text-sm font-semibold text-bg-dark hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary disabled:cursor-not-allowed disabled:opacity-50"><Download className="h-4 w-4" aria-hidden="true" /></button>
         </div>
       </header>
 

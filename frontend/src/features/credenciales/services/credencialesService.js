@@ -43,8 +43,12 @@ export function eliminarCredencial(idCredencial) {
 
 /** @param {string} idCredencial */
 export function revelarContrasena(idCredencial) {
+  const id = String(idCredencial ?? "").trim();
+  if (!id || id === "undefined" || id === "null") {
+    return Promise.reject(new Error("La credencial no tiene un identificador válido."));
+  }
   return obtener(
-    `${getEndpoint("credencial.base")}/${encodeURIComponent(idCredencial)}/contrasena`,
+    `${getEndpoint("credencial.base")}/${encodeURIComponent(id)}/contrasena`,
     { cache: "no-store" },
   );
 }
