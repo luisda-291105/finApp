@@ -84,7 +84,7 @@ export default function CrearContactoModal({
     };
     try {
       const guardado = await crearContacto(payload);
-      alGuardar?.(guardado || payload);
+      await alGuardar?.();
       alCerrar();
     } catch (fallo) {
       setError(fallo?.message || "No se pudo guardar el contacto.");

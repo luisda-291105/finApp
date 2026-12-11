@@ -98,7 +98,14 @@ def por_usuario(id_usuario: str, request: Request) -> Any:
     if id_usuario != usuario_id:
         return JSONResponse(status_code=404, content={"tipo": "error", "mensaje": "No encontrado."})
     with conexion() as db:
-        return {"tipo": "ok", "datos": listar(usuario_id, db)}
+        filas = listar(usuario_id, db)
+        datos = []
+        for fila in filas:
+            dato = json_safe(dict(fila))
+            dato["idContacto"] = dato.pop("id_contacto", "")
+            dato["notas"] = dato.pop("nota", "")
+            datos.append(dato)
+        return {"tipo": "ok", "datos": datos}
 
 
 @router.post("/importar/previsualizar")
@@ -206,7 +213,14 @@ def detalle(id_contacto: str, request: Request) -> Any:
 def listar_contactos(request: Request, faltantes: bool = False) -> Any:
     usuario_id = usuario_actual(request)
     with conexion() as db:
-        return {"tipo": "ok", "datos": listar(usuario_id, db, faltantes)}
+        filas = listar(usuario_id, db, faltantes)
+        datos = []
+        for fila in filas:
+            dato = json_safe(dict(fila))
+            dato["idContacto"] = dato.pop("id_contacto", "")
+            dato["notas"] = dato.pop("nota", "")
+            datos.append(dato)
+        return {"tipo": "ok", "datos": datos}
 
 
 @router.get("")
@@ -244,6 +258,7 @@ def crear_contacto(datos: ContactoCrear, request: Request) -> Any:
 
 
 @router.put("/id/{id_contacto}")
+@router.put("/{id_contacto}")
 def actualizar_contacto(
     id_contacto: str, datos: ContactoActualizar, request: Request, confirmarFusion: bool = False
 ) -> Any:
@@ -278,6 +293,7 @@ def actualizar_contacto(
 
 
 @router.delete("/id/{id_contacto}")
+@router.delete("/{id_contacto}")
 def eliminar_contacto(id_contacto: str, request: Request) -> Any:
     usuario_id = usuario_actual(request)
     with conexion() as db:
@@ -517,7 +533,11 @@ def crear_relacion(id_contacto: str, datos: RelacionCrear, request: Request) -> 
 
 
 @router.delete("/{id_contacto}/relaciones")
-def eliminar_relacion(id_contacto: str, id_relacion: str, request: Request) -> Any:
+def eliminar_relacion(
+    id_contacto: str,
+    request: Request,
+    id_relacion: str,
+) -> Any:
     usuario_id = usuario_actual(request)
     with conexion() as db:
         result = db.execute(

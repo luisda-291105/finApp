@@ -35,6 +35,21 @@ export function eliminarContacto(idContacto) {
 export function actualizarContacto(idContacto, contacto) {
   return actualizar(`${rutaBase}/${encodeURIComponent(idContacto)}`, contacto);
 }
+/** Relaciona manualmente dos contactos propios. */
+export function listarRelacionesContacto(idContacto) {
+  return obtener(`${rutaBase}/${encodeURIComponent(idContacto)}/relaciones`);
+}
+export function crearRelacionContacto(idContacto, destinoId, tipo) {
+  return crear(`${rutaBase}/${encodeURIComponent(idContacto)}/relaciones`, {
+    destino_id: destinoId,
+    tipo,
+  });
+}
+export function eliminarRelacionContacto(idContacto, idRelacion) {
+  return eliminar(
+    `${rutaBase}/${encodeURIComponent(idContacto)}/relaciones?id_relacion=${encodeURIComponent(idRelacion)}`,
+  );
+}
 /** @param {object} contacto */
 export function obtenerContactos() {
   return obtener(rutaBase);

@@ -26,6 +26,12 @@ import {
   obtenerTipoOrigenContacto,
 } from "../../utils/origenContacto";
 import { AlertaGlobal } from "../../../../features/error";
+import {
+  crearRelacionContacto,
+  eliminarRelacionContacto,
+  listarRelacionesContacto,
+  obtenerContactos,
+} from "../../services/contactosService";
 
 export default function ModalContacto({
   contacto,
@@ -46,6 +52,34 @@ export default function ModalContacto({
   });
   const [error, setError] = useState("");
   const [ocupado, setOcupado] = useState(false);
+  const [relaciones, setRelaciones] = useState([]);
+  const [contactosDisponibles, setContactosDisponibles] = useState([]);
+  const [destinoRelacion, setDestinoRelacion] = useState("");
+  const [tipoRelacion, setTipoRelacion] = useState("Conoce a");
+
+  useEffect(() => {
+    if (!contacto?.idContacto) {
+      setRelaciones([]);
+      setContactosDisponibles([]);
+      return;
+    }
+    Promise.all([
+      listarRelacionesContacto(contacto.idContacto).catch(() => ({ datos: [] })),
+      obtenerContactos().catch(() => []),
+    ]).then(([respuestaRelaciones, respuestaContactos]) => {
+      const datosRelaciones =
+        respuestaRelaciones?.datos || respuestaRelaciones?.data || [];
+      const datosContactos = Array.isArray(respuestaContactos)
+        ? respuestaContactos
+        : respuestaContactos?.datos || [];
+      setRelaciones(Array.isArray(datosRelaciones) ? datosRelaciones : []);
+      setContactosDisponibles(
+        datosContactos.filter(
+          (item) => (item.idContacto || item.id_contacto) !== contacto.idContacto,
+        ),
+      );
+    });
+  }, [contacto?.idContacto]);
 
   useEffect(() => {
     setModo("detalle");
@@ -84,7 +118,6 @@ export default function ModalContacto({
         cargo: valores.cargo.trim(),
         empresa: valores.empresa.trim(),
         notas: valores.notas.trim(),
-        origen: contacto.origen || null,
       });
       setModo("detalle");
     } catch (fallo) {
@@ -100,6 +133,39 @@ export default function ModalContacto({
       await onEliminar(contacto.idContacto);
     } catch (fallo) {
       setError(fallo?.message || "No se pudo eliminar el contacto.");
+    } finally {
+      setOcupado(false);
+    }
+  };
+  const agregarRelacion = async () => {
+    if (!destinoRelacion) return;
+    setOcupado(true);
+    setError("");
+    try {
+      await crearRelacionContacto(
+        contacto.idContacto,
+        destinoRelacion,
+        tipoRelacion,
+      );
+      const respuesta = await listarRelacionesContacto(contacto.idContacto);
+      setRelaciones(respuesta?.datos || respuesta?.data || []);
+      setDestinoRelacion("");
+    } catch (fallo) {
+      setError(fallo?.message || "No se pudo agregar la relación.");
+    } finally {
+      setOcupado(false);
+    }
+  };
+  const quitarRelacion = async (idRelacion) => {
+    setOcupado(true);
+    setError("");
+    try {
+      await eliminarRelacionContacto(contacto.idContacto, idRelacion);
+      setRelaciones((actuales) =>
+        actuales.filter((relacion) => relacion.id_relacion !== idRelacion),
+      );
+    } catch (fallo) {
+      setError(fallo?.message || "No se pudo quitar la relación.");
     } finally {
       setOcupado(false);
     }
@@ -243,6 +309,65 @@ export default function ModalContacto({
               </div>
             </div>
           </dl>
+          <section className="mt-4 space-y-3" aria-label="Relaciones">
+            <h4 className="text-sm font-semibold">Relaciones</h4>
+            {relaciones.length > 0 ? (
+              <ul className="space-y-2">
+                {relaciones.map((relacion) => (
+                  <li
+                    key={relacion.id_relacion}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-border-line/50 px-3 py-2 text-sm"
+                  >
+                    <span>{relacion.tipo}</span>
+                    <button
+                      type="button"
+                      disabled={ocupado}
+                      onClick={() => quitarRelacion(relacion.id_relacion)}
+                      className="text-xs font-semibold text-red-700"
+                    >
+                      Quitar
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-xs text-slate-text">Sin relaciones registradas.</p>
+            )}
+            <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+              <select
+                value={destinoRelacion}
+                onChange={(evento) => setDestinoRelacion(evento.target.value)}
+                className="min-h-10 rounded-xl border border-border-line px-3"
+                disabled={ocupado}
+              >
+                <option value="">Seleccionar contacto</option>
+                {contactosDisponibles.map((item) => (
+                  <option
+                    key={item.idContacto || item.id_contacto}
+                    value={item.idContacto || item.id_contacto}
+                  >
+                    {item.nombre || "Contacto sin nombre"}
+                  </option>
+                ))}
+              </select>
+              <input
+                value={tipoRelacion}
+                onChange={(evento) => setTipoRelacion(evento.target.value)}
+                maxLength={40}
+                placeholder="Tipo de relación"
+                className="min-h-10 rounded-xl border border-border-line px-3"
+                disabled={ocupado}
+              />
+              <button
+                type="button"
+                onClick={agregarRelacion}
+                disabled={ocupado || !destinoRelacion}
+                className="min-h-10 rounded-xl bg-emerald-primary px-3 text-sm font-semibold text-white disabled:opacity-50"
+              >
+                Agregar
+              </button>
+            </div>
+          </section>
           <div className="mt-5 flex flex-wrap gap-2">
             <button
               type="button"

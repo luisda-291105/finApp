@@ -14,9 +14,18 @@ import {
   obtenerContactosPorUsuario,
 } from "../services/contactosService";
 
-function extraerLista(respuesta) {
-  if (Array.isArray(respuesta)) return respuesta;
-  return respuesta?.data || respuesta?.content || [];
+export function extraerListaContactos(respuesta) {
+  const datos = Array.isArray(respuesta)
+    ? respuesta
+    : respuesta?.datos || respuesta?.data || respuesta?.content || [];
+  if (!Array.isArray(datos)) return [];
+  return datos.map((contacto) => ({
+    ...contacto,
+    idContacto: String(
+      contacto?.idContacto || contacto?.id_contacto || "",
+    ).trim(),
+    notas: contacto?.notas ?? contacto?.nota ?? "",
+  }));
 }
 
 /** Encapsula la carga y la sincronización de contactos en el feature. */
@@ -35,7 +44,7 @@ export function useContactos() {
       setCargando(true);
       setError("");
       setContactos(
-        extraerLista(await obtenerContactosPorUsuario(usuario.idUsuario)),
+        extraerListaContactos(await obtenerContactosPorUsuario(usuario.idUsuario)),
       );
     } catch (fallo) {
       setContactos([]);
