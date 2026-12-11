@@ -15,6 +15,8 @@ from app.modules.auth.service import (
     sumar_intento,
 )
 from app.modules.auth.tokens import emitir, renovar, validar
+from app.modules.boveda.router import router as boveda_router
+from app.modules.contactos.router import router as contactos_router
 from app.modules.usuarios.api import buscar_por_identificador, hay_usuarios
 from app.modules.usuarios.passwords import verificar
 from app.modules.usuarios.repository import (
@@ -37,6 +39,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.include_router(contactos_router)
+app.include_router(boveda_router)
 
 
 def respuesta(

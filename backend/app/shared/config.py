@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     cookie_secure: bool = False
     password_hash_write: str = ""
     allowed_origins: str = ""
+    boveda_encryption_key: str = ""
 
 
 @lru_cache
