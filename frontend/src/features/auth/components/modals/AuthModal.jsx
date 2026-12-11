@@ -187,16 +187,10 @@ export default function AuthModal({
         return;
       }
 
-      const idUsuarioLimpio = idUsuario.trim();
       const nombreLimpio = nombre.trim();
       const correoLimpio = correo.trim().toLocaleLowerCase("es");
       const telefonoLimpio = telefono.trim();
 
-      if (!idUsuarioLimpio) {
-        setMensaje("Ingresa tu cédula o identificación.");
-        setCargando(false);
-        return;
-      }
       if (!nombreLimpio) {
         setMensaje("Ingresa tu nombre.");
         setCargando(false);
@@ -209,10 +203,11 @@ export default function AuthModal({
       }
       if (
         telefonoLimpio &&
-        (!/^\+?[\d\s().-]{7,20}$/.test(telefonoLimpio) ||
-          telefonoLimpio.replace(/\D/g, "").length < 7)
+        (!/^\+[0-9 ]{7,15}$/.test(telefonoLimpio) ||
+          telefonoLimpio.replace(/\D/g, "").length < 7 ||
+          telefonoLimpio.replace(/\D/g, "").length > 15)
       ) {
-        setMensaje("Ingresa un teléfono válido con al menos 7 dígitos.");
+        setMensaje("Ingresa el teléfono en formato + seguido de 7 a 15 dígitos.");
         setCargando(false);
         return;
       }
@@ -222,19 +217,15 @@ export default function AuthModal({
         return;
       }
 
-      const fechaCreacion = new Date().toISOString().split("T")[0];
-
       await crearUsuario({
-        idUsuario: idUsuarioLimpio,
         nombre: nombreLimpio,
         correo: correoLimpio,
         telefono: telefonoLimpio,
         contrasena,
-        fechaCreacion,
       });
 
       const respuestaLogin = await iniciarSesion({
-        identificador: idUsuarioLimpio,
+        identificador: nombreLimpio,
         contrasena,
       });
       const usuarioAutenticado = respuestaLogin?.datos || respuestaLogin;
@@ -371,12 +362,10 @@ export default function AuthModal({
                 />
               ) : (
                 <RegistroForm
-                  idUsuario={idUsuario}
                   nombre={nombre}
                   correo={correo}
                   telefono={telefono}
                   contrasena={contrasena}
-                  alCambiarIdUsuario={setIdUsuario}
                   alCambiarNombre={setNombre}
                   alCambiarCorreo={setCorreo}
                   alCambiarTelefono={setTelefono}

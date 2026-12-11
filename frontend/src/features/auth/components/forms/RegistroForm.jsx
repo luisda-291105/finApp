@@ -4,12 +4,10 @@ import { CLASE_ENTRADA } from "./authFormStyles";
 import { AlertaGlobal } from "../../../../features/error";
 
 export default function RegistroForm({
-  idUsuario,
   nombre,
   correo,
   telefono,
   contrasena,
-  alCambiarIdUsuario,
   alCambiarNombre,
   alCambiarCorreo,
   alCambiarTelefono,
@@ -22,17 +20,6 @@ export default function RegistroForm({
 
   return (
     <form onSubmit={alEnviar} className="space-y-5">
-      <input
-        id="auth-registro-identificacion"
-        type="text"
-        required
-        autoComplete="username"
-        aria-label="Cédula o identificación"
-        value={idUsuario}
-        onChange={(evento) => alCambiarIdUsuario(evento.target.value)}
-        placeholder="Identificación"
-        className={CLASE_ENTRADA}
-      />
       <input
         id="auth-registro-nombre"
         type="text"

@@ -346,21 +346,16 @@ describe("AuthModal", () => {
 
   describe("AC-22: cerrar NO borra lo escrito", () => {
     const escribirCampos = async (usuario) => {
-      const idInput = screen.getByLabelText("Cédula o identificación");
-      await usuario.type(idInput, "12345678");
       await usuario.type(screen.getByLabelText("Nombre completo"), "Ana Pérez");
       await usuario.type(screen.getByLabelText("Contraseña"), "secreta123");
     };
 
     const comprobarCamposConservados = () => {
-      expect(screen.getByLabelText("Cédula o identificación").value).toBe(
-        "12345678",
-      );
       expect(screen.getByLabelText("Nombre completo").value).toBe("Ana Pérez");
       expect(screen.getByLabelText("Contraseña").value).toBe("secreta123");
     };
 
-    it("conserva identificación, nombre y contraseña al cerrar con la «X» y reabrir", async () => {
+    it("conserva nombre y contraseña al cerrar con la «X» y reabrir", async () => {
       const usuario = userEvent.setup();
       const alCerrar = vi.fn();
       const { rerender } = render(
