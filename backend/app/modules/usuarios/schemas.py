@@ -11,17 +11,15 @@ class LoginSchema(EsquemaProhibido):
 
 
 class RegistroSchema(EsquemaProhibido):
-    identificacion: str | None = Field(default=None, max_length=50)
+    identificacion: str = Field(min_length=6, max_length=50)
     nombre: str = Field(min_length=3, max_length=50)
-    correo: EmailStr | None = None
-    telefono: str | None = None
+    correo: EmailStr
+    telefono: str
     contrasena: str = Field(min_length=8, max_length=128)
 
     @field_validator("identificacion")
     @classmethod
-    def validar_identificacion(cls, valor: str | None) -> str | None:
-        if valor is None:
-            return None
+    def validar_identificacion(cls, valor: str) -> str:
         limpio = valor.replace(".", "").replace("-", "").replace(" ", "")
         if not limpio.isdigit() or not 6 <= len(limpio) <= 12:
             raise ValueError("identificacion invalida")
@@ -34,20 +32,14 @@ class RegistroSchema(EsquemaProhibido):
 
     @field_validator("correo")
     @classmethod
-    def normalizar_correo(cls, valor: EmailStr | None) -> str | None:
-        if valor is None:
-            return None
+    def normalizar_correo(cls, valor: EmailStr) -> str:
         limpio = str(valor).strip().lower()
-        return limpio or None
+        return limpio
 
     @field_validator("telefono")
     @classmethod
-    def normalizar_telefono(cls, valor: str | None) -> str | None:
-        if valor is None:
-            return None
+    def normalizar_telefono(cls, valor: str) -> str:
         limpio = valor.strip()
-        if limpio == "":
-            return None
         if not limpio.startswith("+"):
             raise ValueError("telefono debe empezar con +")
         digitos = limpio[1:].replace(" ", "")

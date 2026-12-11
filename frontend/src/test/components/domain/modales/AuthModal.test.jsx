@@ -346,12 +346,26 @@ describe("AuthModal", () => {
 
   describe("AC-22: cerrar NO borra lo escrito", () => {
     const escribirCampos = async (usuario) => {
+      await usuario.type(
+        screen.getByLabelText("Identificación"),
+        "12345678",
+      );
       await usuario.type(screen.getByLabelText("Nombre completo"), "Ana Pérez");
+      await usuario.type(
+        screen.getByLabelText("Correo electrónico"),
+        "ana@example.com",
+      );
+      await usuario.type(screen.getByLabelText("Teléfono"), "3001234567");
       await usuario.type(screen.getByLabelText("Contraseña"), "secreta123");
     };
 
     const comprobarCamposConservados = () => {
+      expect(screen.getByLabelText("Identificación").value).toBe("12345678");
       expect(screen.getByLabelText("Nombre completo").value).toBe("Ana Pérez");
+      expect(screen.getByLabelText("Correo electrónico").value).toBe(
+        "ana@example.com",
+      );
+      expect(screen.getByLabelText("Teléfono").value).toBe("3001234567");
       expect(screen.getByLabelText("Contraseña").value).toBe("secreta123");
     };
 

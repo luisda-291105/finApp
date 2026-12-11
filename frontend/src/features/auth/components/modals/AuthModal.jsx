@@ -76,6 +76,7 @@ export default function AuthModal({
   const [modo, setModo] = useState(modoInicial);
   const [idUsuario, setIdUsuario] = useState("");
   const [identificacion, setIdentificacion] = useState("");
+  const [region, setRegion] = useState("+57");
   const [nombre, setNombre] = useState("");
   const [correo, setCorreo] = useState("");
   const [telefono, setTelefono] = useState("");
@@ -208,18 +209,30 @@ export default function AuthModal({
         setCargando(false);
         return;
       }
+      if (!identificacionLimpia) {
+        setMensaje("Ingresa tu identificación.");
+        setCargando(false);
+        return;
+      }
+      if (!correoLimpio) {
+        setMensaje("Ingresa tu correo electrónico.");
+        setCargando(false);
+        return;
+      }
+      if (!telefonoLimpio) {
+        setMensaje("Ingresa tu teléfono.");
+        setCargando(false);
+        return;
+      }
       if (correoLimpio && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoLimpio)) {
         setMensaje("Ingresa un correo electrónico válido.");
         setCargando(false);
         return;
       }
       if (
-        telefonoLimpio &&
-        (!/^\+[0-9 ]{7,15}$/.test(telefonoLimpio) ||
-          telefonoLimpio.replace(/\D/g, "").length < 7 ||
-          telefonoLimpio.replace(/\D/g, "").length > 15)
+        !/^[0-9]{7,15}$/.test(telefonoLimpio)
       ) {
-        setMensaje("Ingresa el teléfono en formato + seguido de 7 a 15 dígitos.");
+        setMensaje("El teléfono debe tener entre 7 y 15 dígitos.");
         setCargando(false);
         return;
       }
@@ -230,10 +243,10 @@ export default function AuthModal({
       }
 
       await crearUsuario({
-        identificacion: identificacion.trim() || undefined,
+        identificacion: identificacionLimpia,
         nombre: nombreLimpio,
         correo: correoLimpio,
-        telefono: telefonoLimpio,
+        telefono: `${region}${telefonoLimpio}`,
         contrasena,
       });
 
@@ -376,11 +389,13 @@ export default function AuthModal({
               ) : (
                 <RegistroForm
                   identificacion={identificacion}
+                  region={region}
                   nombre={nombre}
                   correo={correo}
                   telefono={telefono}
                   contrasena={contrasena}
                   alCambiarIdentificacion={setIdentificacion}
+                  alCambiarRegion={setRegion}
                   alCambiarNombre={setNombre}
                   alCambiarCorreo={setCorreo}
                   alCambiarTelefono={setTelefono}

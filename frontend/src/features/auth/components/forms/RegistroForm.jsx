@@ -5,11 +5,13 @@ import { AlertaGlobal } from "../../../../features/error";
 
 export default function RegistroForm({
   identificacion,
+  region,
   nombre,
   correo,
   telefono,
   contrasena,
   alCambiarIdentificacion,
+  alCambiarRegion,
   alCambiarNombre,
   alCambiarCorreo,
   alCambiarTelefono,
@@ -25,11 +27,14 @@ export default function RegistroForm({
       <input
         id="auth-registro-identificacion"
         type="text"
+        required
+        inputMode="numeric"
+        pattern="[0-9]{6,12}"
         autoComplete="username"
-        aria-label="Identificación (opcional)"
+        aria-label="Identificación"
         value={identificacion}
         onChange={(evento) => alCambiarIdentificacion(evento.target.value)}
-        placeholder="Identificación (opcional)"
+        placeholder="Identificación"
         minLength={6}
         maxLength={50}
         className={CLASE_ENTRADA}
@@ -48,6 +53,7 @@ export default function RegistroForm({
       <input
         id="auth-registro-correo"
         type="email"
+        required
         autoComplete="email"
         aria-label="Correo electrónico"
         value={correo}
@@ -55,20 +61,34 @@ export default function RegistroForm({
         placeholder="Correo electrónico"
         className={CLASE_ENTRADA}
       />
-      <input
-        id="auth-registro-telefono"
-        type="tel"
-        autoComplete="tel"
-        aria-label="Teléfono"
-        value={telefono}
-        onChange={(evento) => alCambiarTelefono(evento.target.value)}
-        placeholder="Teléfono"
-        className={CLASE_ENTRADA}
-      />
-      <p className="-mt-3 text-xs text-white/70">
-        Correo y teléfono son opcionales; puedes agregarlos más adelante desde
-        tu perfil.
-      </p>
+      <div className="flex gap-2">
+        <select
+          id="auth-registro-region"
+          aria-label="Región del teléfono"
+          value={region}
+          onChange={(evento) => alCambiarRegion(evento.target.value)}
+          className={`${CLASE_ENTRADA} w-28`}
+        >
+          <option value="+57">+57 Colombia</option>
+        </select>
+        <input
+          id="auth-registro-telefono"
+          type="tel"
+          required
+          inputMode="numeric"
+          pattern="[0-9]{7,15}"
+          autoComplete="tel"
+          aria-label="Teléfono"
+          value={telefono}
+          onChange={(evento) =>
+            alCambiarTelefono(evento.target.value.replace(/\D/g, ""))
+          }
+          placeholder="Número sin región"
+          minLength={7}
+          maxLength={15}
+          className={CLASE_ENTRADA}
+        />
+      </div>
       <div>
         <div className="relative">
           <input
