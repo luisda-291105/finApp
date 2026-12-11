@@ -79,18 +79,16 @@ def crear(
     usuario_acceso = datos.get("usuario")
     if not any((titulo, usuario_acceso, secreto)):
         raise ValueError("Se requiere titulo, usuario o contraseña.")
-    if not any((titulo, nombre, datos.get("dominio"), datos.get("ip"), recurso)):
-        raise ValueError("Se requiere titulo o servicio.")
     id_credencial = str(uuid.uuid4())
     db.execute(
         text(
             """
             INSERT INTO credencial
             (id_credencial,id_usuario,titulo,nombre,dominio,ip,recurso,
-             usuario_acceso,secreto_cifrado,imagen_url,falta_titulo,falta_contrasena)
+             usuario_acceso,descripcion,secreto_cifrado,imagen_url,falta_titulo,falta_contrasena)
             VALUES
             (:id,:usuario,:titulo,:nombre,:dominio,:ip,:recurso,
-             :usuario_acceso,:secreto,:imagen_url,:falta_titulo,:falta_contrasena)
+             :usuario_acceso,:descripcion,:secreto,:imagen_url,:falta_titulo,:falta_contrasena)
             """
         ),
         {
@@ -102,6 +100,7 @@ def crear(
             "ip": datos.get("ip"),
             "recurso": recurso,
             "usuario_acceso": usuario_acceso,
+            "descripcion": datos.get("descripcion"),
             "secreto": secreto,
             "imagen_url": datos.get("imagen"),
             "falta_titulo": not bool(titulo),
@@ -131,7 +130,7 @@ def actualizar(
             """
             UPDATE credencial SET
                 titulo=:titulo,nombre=:nombre,dominio=:dominio,ip=:ip,recurso=:recurso,
-                usuario_acceso=:usuario_acceso,secreto_cifrado=:secreto,
+                usuario_acceso=:usuario_acceso,descripcion=:descripcion,secreto_cifrado=:secreto,
                 imagen_url=:imagen_url,
                 falta_titulo=:falta_titulo,falta_contrasena=:falta_contrasena,
                 fecha_actualizacion=CURRENT_TIMESTAMP
@@ -147,6 +146,7 @@ def actualizar(
             "ip": ip,
             "recurso": recurso,
             "usuario_acceso": usuario_acceso,
+            "descripcion": datos.get("descripcion"),
             "secreto": secreto_final,
             "imagen_url": datos.get("imagen"),
             "falta_titulo": not bool(titulo),

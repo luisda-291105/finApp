@@ -40,6 +40,7 @@ def publico(fila: dict[str, Any]) -> Any:
             "ip",
             "recurso",
             "usuario_acceso",
+            "descripcion",
             "imagen_url",
             "falta_titulo",
             "falta_contrasena",

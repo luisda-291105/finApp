@@ -92,6 +92,15 @@ def por_telefono(telefono: str, request: Request, limit: int = 50) -> Any:
         return {"tipo": "ok", "datos": [dict(row) for row in filas]}
 
 
+@router.get("/usuario/{id_usuario}")
+def por_usuario(id_usuario: str, request: Request) -> Any:
+    usuario_id = usuario_actual(request)
+    if id_usuario != usuario_id:
+        return JSONResponse(status_code=404, content={"tipo": "error", "mensaje": "No encontrado."})
+    with conexion() as db:
+        return {"tipo": "ok", "datos": listar(usuario_id, db)}
+
+
 @router.post("/importar/previsualizar")
 async def importar_preview(
     request: Request,

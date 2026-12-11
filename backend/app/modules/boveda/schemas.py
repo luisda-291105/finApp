@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class EsquemaEstricto(BaseModel):
@@ -8,6 +8,7 @@ class EsquemaEstricto(BaseModel):
 class CredencialCrear(EsquemaEstricto):
     titulo: str | None = Field(default=None, max_length=255)
     nombre: str | None = Field(default=None, max_length=255)
+    descripcion: str | None = Field(default=None, max_length=500)
     usuario: str | None = Field(default=None, max_length=255)
     contrasena: str | None = Field(default=None, max_length=128)
     recurso: str | None = Field(default=None, max_length=255)
@@ -15,18 +16,6 @@ class CredencialCrear(EsquemaEstricto):
     ip: str | None = Field(default=None, max_length=45)
     imagen: str | None = Field(default=None, max_length=2_000_000)
 
-    @model_validator(mode="after")
-    def no_vacio(self) -> CredencialCrear:
-        if not any((self.nombre, self.dominio, self.ip)):
-            raise ValueError("Se requiere nombre, dominio o IP.")
-        return self
-
-    @field_validator("contrasena")
-    @classmethod
-    def validar_contrasena(cls, valor: str | None) -> str | None:
-        if valor is not None and not valor.strip():
-            raise ValueError("La contrasena no puede estar vacia.")
-        return valor
 
 
 class CredencialActualizar(CredencialCrear):

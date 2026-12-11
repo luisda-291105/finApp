@@ -8,7 +8,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import FocusTrap from "focus-trap-react";
-import { Eye, EyeOff, X } from "lucide-react";
+import { Eye, EyeOff, X, Plus } from "lucide-react";
 import { Favicon } from "../../../../components/ui";
 import { useCierreConEsc } from "../../../../hooks/useCierreConEsc";
 import { useRetornoDeFoco } from "../../../../hooks/useRetornoDeFoco";
@@ -49,7 +49,15 @@ export default function CredencialFormularioModal({
   const panelRef = useRef(null);
   const guardadoEnCursoRef = useRef(false);
   const nombreGeneradoRef = useRef("");
-  const [valores, setValores] = useState({ nombre: "", dominio: "", ip: "", usuario: "", contrasena: "", imagen: "" });
+  const [valores, setValores] = useState({
+    nombre: "",
+    dominio: "",
+    ip: "",
+    usuario: "",
+    contrasena: "",
+    imagen: "",
+    descripcion: "",
+  });
   const [error, setError] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [leyendoImagen, setLeyendoImagen] = useState(false);
@@ -57,6 +65,15 @@ export default function CredencialFormularioModal({
   const [cambiosPendientes, setCambiosPendientes] = useState(false);
   const [duplicado, setDuplicado] = useState(null);
   const [solicitudPendiente, setSolicitudPendiente] = useState(null);
+  const [camposExpandidos, setCamposExpandidos] = useState({
+    imagen: false,
+    nombre: false,
+    dominio: false,
+    ip: false,
+    usuario: false,
+    contrasena: false,
+    descripcion: false,
+  });
 
   useEffect(() => {
     if (!abierto) return;
@@ -65,6 +82,7 @@ export default function CredencialFormularioModal({
       dominio: String(credencial?.dominio || ""),
       ip: String(credencial?.ip || ""),
       usuario: String(credencial?.usuario || ""),
+      descripcion: String(credencial?.descripcion || ""),
       contrasena: "",
       imagen: String(credencial?.imagen || ""),
     });
@@ -91,6 +109,10 @@ export default function CredencialFormularioModal({
     setValores((actuales) => ({ ...actuales, [campo]: valor }));
     if (campo === "nombre") nombreGeneradoRef.current = "";
     setCambiosPendientes(true);
+  };
+
+  const alternarCampo = (campo) => {
+    setCamposExpandidos((actuales) => ({ ...actuales, [campo]: !actuales[campo] }));
   };
 
   const cambiarDominio = (dominio) => {
@@ -163,10 +185,6 @@ export default function CredencialFormularioModal({
     const ip = (valores.ip ?? "").trim();
     const usuario = (valores.usuario ?? "").trim();
     const contrasena = (valores.contrasena ?? "").trim();
-    if (!nombre && !dominio && !ip) {
-      setError("Completa al menos uno de estos campos: nombre, dominio o IP.");
-      return;
-    }
     if (nombre.length > 255 || dominio.length > 255 || ip.length > 45 || usuario.length > 255) {
       setError("Nombre y dominio admiten hasta 255 caracteres, la IP 45 y el usuario 255.");
       return;
@@ -190,6 +208,7 @@ export default function CredencialFormularioModal({
       dominio,
       ip,
       usuario,
+      descripcion: (valores.descripcion ?? "").trim(),
       imagen,
       contrasena: contrasena || null,
     }, false);
@@ -234,62 +253,158 @@ export default function CredencialFormularioModal({
             </button>
           </header>
           <form onSubmit={enviar} className="space-y-4">
+            {/* Campo Imagen - colapsable */}
             <div>
-              <span className="mb-2 block text-sm font-medium">Imagen <span className="font-normal text-slate-text">(opcional)</span></span>
-              <div className="flex items-center gap-4">
-                {valores.imagen ? (
-                  <img src={valores.imagen} alt="Vista previa de la imagen" className="h-14 w-14 rounded-xl border border-border-line object-cover" />
-                ) : (
-                  <Favicon
-                    url={fuenteFavicon}
-                    tamano={56}
-                    alt="Favicon del sitio"
-                    className="h-14 w-14"
-                  />
-                )}
-                <div className="flex flex-wrap gap-2">
-                  <label className="inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-border-line px-3 text-sm font-medium hover:bg-black/5 focus-within:ring-2 focus-within:ring-emerald-primary">
-                    {leyendoImagen ? "Leyendo imagen…" : "Elegir imagen"}
-                    <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" onChange={seleccionarImagen} disabled={guardando || leyendoImagen} className="sr-only" />
-                  </label>
-                  {valores.imagen && <button type="button" onClick={() => cambiar("imagen", "")} disabled={guardando} className="min-h-11 rounded-xl px-3 text-sm text-slate-text underline decoration-border-line underline-offset-4 hover:text-bg-dark">Quitar imagen</button>}
+              {camposExpandidos.imagen ? (
+                <div className="space-y-3 animate-slide-down">
+                  <span className="block text-sm font-medium">Imagen</span>
+                  <div className="flex items-center gap-4">
+                    {valores.imagen ? (
+                      <img src={valores.imagen} alt="Vista previa de la imagen" className="h-14 w-14 rounded-xl border border-border-line object-cover" />
+                    ) : (
+                      <Favicon
+                        url={fuenteFavicon}
+                        tamano={56}
+                        alt="Favicon del sitio"
+                        className="h-14 w-14"
+                      />
+                    )}
+                    <div className="flex flex-wrap gap-2">
+                      <label className="inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-border-line px-3 text-sm font-medium hover:bg-black/5 focus-within:ring-2 focus-within:ring-emerald-primary">
+                        {leyendoImagen ? "Leyendo imagen…" : "Elegir imagen"}
+                        <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" onChange={seleccionarImagen} disabled={guardando || leyendoImagen} className="sr-only" />
+                      </label>
+                      {valores.imagen && <button type="button" onClick={() => cambiar("imagen", "")} disabled={guardando} className="min-h-11 rounded-xl px-3 text-sm text-slate-text underline decoration-border-line underline-offset-4 hover:text-bg-dark">Quitar imagen</button>}
+                    </div>
+                  </div>
+                  <label htmlFor="credencial-imagen-url" className="block text-sm font-medium">URL de la imagen</label>
+                  <input id="credencial-imagen-url" type="url" inputMode="url" value={urlImagen} onChange={(evento) => cambiar("imagen", evento.target.value)} maxLength={2048} disabled={guardando || leyendoImagen} placeholder="https://ejemplo.com/imagen.png" className="min-h-12 w-full rounded-xl border border-border-line bg-white px-4 text-bg-dark outline-none focus:border-emerald-primary focus:ring-2 focus:ring-emerald-primary/20 disabled:opacity-50" />
+                  {imagenEsArchivo ? (
+                    <p className="mt-2 text-xs text-slate-text">Origen: archivo cargado desde tu dispositivo. Escribe una URL o elige otro archivo para reemplazarlo.</p>
+                  ) : urlImagen ? (
+                    <p className="mt-2 break-all text-xs text-slate-text">Origen de la imagen: {urlImagen}</p>
+                  ) : fuenteFavicon ? (
+                    <p className="mt-2 break-all text-xs text-slate-text">Vista previa: icono del sitio {fuenteFavicon}</p>
+                  ) : null}
+                  <button type="button" onClick={() => alternarCampo("imagen")} className="text-sm text-emerald-primary hover:underline">Ocultar imagen</button>
                 </div>
-              </div>
-              <label htmlFor="credencial-imagen-url" className="mb-1 mt-3 block text-sm font-medium">URL de la imagen <span className="font-normal text-slate-text">(opcional)</span></label>
-              <input id="credencial-imagen-url" type="url" inputMode="url" value={urlImagen} onChange={(evento) => cambiar("imagen", evento.target.value)} maxLength={2048} disabled={guardando || leyendoImagen} placeholder="https://ejemplo.com/imagen.png" className="min-h-12 w-full rounded-xl border border-border-line bg-white px-4 text-bg-dark outline-none focus:border-emerald-primary focus:ring-2 focus:ring-emerald-primary/20 disabled:opacity-50" />
-              {imagenEsArchivo ? (
-                <p className="mt-2 text-xs text-slate-text">Origen: archivo cargado desde tu dispositivo. Escribe una URL o elige otro archivo para reemplazarlo.</p>
-              ) : urlImagen ? (
-                <p className="mt-2 break-all text-xs text-slate-text">Origen de la imagen: {urlImagen}</p>
-              ) : fuenteFavicon ? (
-                <p className="mt-2 break-all text-xs text-slate-text">Vista previa: icono del sitio {fuenteFavicon}</p>
-              ) : null}
-            </div>
-            <div>
-              <label htmlFor="credencial-nombre" className="mb-1 block text-sm font-medium">Nombre <span className="font-normal text-slate-text">(opcional)</span></label>
-              <input id="credencial-nombre" value={valores.nombre} onChange={(evento) => cambiar("nombre", normalizarNombreCredencial(evento.target.value))} maxLength={255} autoComplete="off" placeholder="Ej. coddy" className="min-h-12 w-full rounded-xl border border-border-line bg-white px-4 text-bg-dark outline-none focus:border-emerald-primary focus:ring-2 focus:ring-emerald-primary/20" />
-            </div>
-            <div>
-              <label htmlFor="credencial-dominio" className="mb-1 block text-sm font-medium">Dominio <span className="font-normal text-slate-text">(opcional)</span></label>
-              <input id="credencial-dominio" value={valores.dominio} onChange={(evento) => cambiarDominio(evento.target.value)} maxLength={255} autoComplete="url" placeholder="Ej. servidor.example.com" className="min-h-12 w-full rounded-xl border border-border-line bg-white px-4 text-bg-dark outline-none focus:border-emerald-primary focus:ring-2 focus:ring-emerald-primary/20" />
-            </div>
-            <div>
-              <label htmlFor="credencial-ip" className="mb-1 block text-sm font-medium">IP <span className="font-normal text-slate-text">(opcional)</span></label>
-              <input id="credencial-ip" value={valores.ip} onChange={(evento) => cambiar("ip", evento.target.value)} maxLength={45} autoComplete="off" placeholder="Ej. 192.168.1.1" className="min-h-12 w-full rounded-xl border border-border-line bg-white px-4 text-bg-dark outline-none focus:border-emerald-primary focus:ring-2 focus:ring-emerald-primary/20" />
-            </div>
-            <div>
-              <label htmlFor="credencial-usuario" className="mb-1 block text-sm font-medium">Usuario <span className="font-normal text-slate-text">(opcional)</span></label>
-              <input id="credencial-usuario" value={valores.usuario} onChange={(evento) => cambiar("usuario", evento.target.value)} maxLength={255} autoComplete="username" placeholder="Nombre de usuario o cuenta" className="min-h-12 w-full rounded-xl border border-border-line bg-white px-4 text-bg-dark outline-none focus:border-emerald-primary focus:ring-2 focus:ring-emerald-primary/20" />
-            </div>
-            <div>
-              <label htmlFor="credencial-contrasena" className="mb-1 block text-sm font-medium">{esEdicion ? "Nueva contraseña" : "Contraseña"} <span className="font-normal text-slate-text">(opcional)</span></label>
-              <div className="relative">
-                <input id="credencial-contrasena" type={mostrarContrasena ? "text" : "password"} value={valores.contrasena} onChange={(evento) => cambiar("contrasena", evento.target.value)} maxLength={2048} autoComplete="new-password" placeholder={esEdicion ? "Deja en blanco para conservarla" : "Escribe la contraseña o clave"} className="min-h-12 w-full rounded-xl border border-border-line bg-white px-4 pr-14 text-bg-dark outline-none focus:border-emerald-primary focus:ring-2 focus:ring-emerald-primary/20" />
-                <button type="button" onClick={() => setMostrarContrasena((actual) => !actual)} aria-label={mostrarContrasena ? "Ocultar contraseña escrita" : "Mostrar contraseña escrita"} aria-pressed={mostrarContrasena} className="absolute right-1 top-1 grid h-10 w-10 place-items-center rounded-lg text-slate-text hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary">
-                  {mostrarContrasena ? <EyeOff className="h-5 w-5" aria-hidden="true" /> : <Eye className="h-5 w-5" aria-hidden="true" />}
+              ) : (
+                <button type="button" onClick={() => alternarCampo("imagen")} className="flex items-center gap-2 w-full rounded-xl border border-border-line bg-white/10 px-4 py-3 text-left text-sm font-medium text-bg-dark hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary">
+                  <Plus className="h-5 w-5 text-emerald-primary shrink-0" aria-hidden="true" />
+                  Añadir imagen
                 </button>
-              </div>
+              )}
             </div>
+
+            {/* Campo Nombre - colapsable */}
+            <div>
+              {camposExpandidos.nombre ? (
+                <div className="space-y-2 animate-slide-down">
+                  <label htmlFor="credencial-nombre" className="block text-sm font-medium">Nombre</label>
+                  <input id="credencial-nombre" value={valores.nombre} onChange={(evento) => cambiar("nombre", normalizarNombreCredencial(evento.target.value))} maxLength={255} autoComplete="off" placeholder="Ej. coddy" className="min-h-12 w-full rounded-xl border border-border-line bg-white px-4 text-bg-dark outline-none focus:border-emerald-primary focus:ring-2 focus:ring-emerald-primary/20" />
+                  <button type="button" onClick={() => alternarCampo("nombre")} className="text-sm text-emerald-primary hover:underline">Ocultar nombre</button>
+                </div>
+              ) : (
+                <button type="button" onClick={() => alternarCampo("nombre")} className="flex items-center gap-2 w-full rounded-xl border border-border-line bg-white/10 px-4 py-3 text-left text-sm font-medium text-bg-dark hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary">
+                  <Plus className="h-5 w-5 text-emerald-primary shrink-0" aria-hidden="true" />
+                  Añadir nombre
+                </button>
+              )}
+            </div>
+
+            {/* Campo Dominio - colapsable */}
+            <div>
+              {camposExpandidos.dominio ? (
+                <div className="space-y-2 animate-slide-down">
+                  <label htmlFor="credencial-dominio" className="block text-sm font-medium">Dominio</label>
+                  <input id="credencial-dominio" value={valores.dominio} onChange={(evento) => cambiarDominio(evento.target.value)} maxLength={255} autoComplete="url" placeholder="Ej. servidor.example.com" className="min-h-12 w-full rounded-xl border border-border-line bg-white px-4 text-bg-dark outline-none focus:border-emerald-primary focus:ring-2 focus:ring-emerald-primary/20" />
+                  <button type="button" onClick={() => alternarCampo("dominio")} className="text-sm text-emerald-primary hover:underline">Ocultar dominio</button>
+                </div>
+              ) : (
+                <button type="button" onClick={() => alternarCampo("dominio")} className="flex items-center gap-2 w-full rounded-xl border border-border-line bg-white/10 px-4 py-3 text-left text-sm font-medium text-bg-dark hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary">
+                  <Plus className="h-5 w-5 text-emerald-primary shrink-0" aria-hidden="true" />
+                  Añadir dominio
+                </button>
+              )}
+            </div>
+
+            {/* Campo IP - colapsable */}
+            <div>
+              {camposExpandidos.ip ? (
+                <div className="space-y-2 animate-slide-down">
+                  <label htmlFor="credencial-ip" className="block text-sm font-medium">IP</label>
+                  <input id="credencial-ip" value={valores.ip} onChange={(evento) => cambiar("ip", evento.target.value)} maxLength={45} autoComplete="off" placeholder="Ej. 192.168.1.1" className="min-h-12 w-full rounded-xl border border-border-line bg-white px-4 text-bg-dark outline-none focus:border-emerald-primary focus:ring-2 focus:ring-emerald-primary/20" />
+                  <button type="button" onClick={() => alternarCampo("ip")} className="text-sm text-emerald-primary hover:underline">Ocultar IP</button>
+                </div>
+              ) : (
+                <button type="button" onClick={() => alternarCampo("ip")} className="flex items-center gap-2 w-full rounded-xl border border-border-line bg-white/10 px-4 py-3 text-left text-sm font-medium text-bg-dark hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary">
+                  <Plus className="h-5 w-5 text-emerald-primary shrink-0" aria-hidden="true" />
+                  Añadir IP
+                </button>
+              )}
+            </div>
+
+            {/* Campo Usuario - colapsable */}
+            <div>
+              {camposExpandidos.usuario ? (
+                <div className="space-y-2 animate-slide-down">
+                  <label htmlFor="credencial-usuario" className="block text-sm font-medium">Usuario</label>
+                  <input id="credencial-usuario" value={valores.usuario} onChange={(evento) => cambiar("usuario", evento.target.value)} maxLength={255} autoComplete="username" placeholder="Nombre de usuario o cuenta" className="min-h-12 w-full rounded-xl border border-border-line bg-white px-4 text-bg-dark outline-none focus:border-emerald-primary focus:ring-2 focus:ring-emerald-primary/20" />
+                  <button type="button" onClick={() => alternarCampo("usuario")} className="text-sm text-emerald-primary hover:underline">Ocultar usuario</button>
+                </div>
+              ) : (
+                <button type="button" onClick={() => alternarCampo("usuario")} className="flex items-center gap-2 w-full rounded-xl border border-border-line bg-white/10 px-4 py-3 text-left text-sm font-medium text-bg-dark hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary">
+                  <Plus className="h-5 w-5 text-emerald-primary shrink-0" aria-hidden="true" />
+                  Añadir usuario
+                </button>
+              )}
+            </div>
+
+            {/* Campo Descripción - colapsable */}
+            <div>
+              {camposExpandidos.descripcion ? (
+                <div className="space-y-2 animate-slide-down">
+                  <label htmlFor="credencial-descripcion" className="block text-sm font-medium">Descripción</label>
+                  <textarea
+                    id="credencial-descripcion"
+                    value={valores.descripcion}
+                    onChange={(evento) => cambiar("descripcion", evento.target.value)}
+                    maxLength={500}
+                    rows={3}
+                    placeholder="Notas o descripción opcional"
+                    className="min-h-20 w-full rounded-xl border border-border-line bg-white px-4 py-3 text-bg-dark outline-none focus:border-emerald-primary focus:ring-2 focus:ring-emerald-primary/20"
+                  />
+                  <button type="button" onClick={() => alternarCampo("descripcion")} className="text-sm text-emerald-primary hover:underline">Ocultar descripción</button>
+                </div>
+              ) : (
+                <button type="button" onClick={() => alternarCampo("descripcion")} className="flex items-center gap-2 w-full rounded-xl border border-border-line bg-white/10 px-4 py-3 text-left text-sm font-medium text-bg-dark hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary">
+                  <Plus className="h-5 w-5 text-emerald-primary shrink-0" aria-hidden="true" />
+                  Añadir descripción
+                </button>
+              )}
+            </div>
+
+            {/* Campo Contraseña - colapsable */}
+            <div>
+              {camposExpandidos.contrasena ? (
+                <div className="space-y-2 animate-slide-down">
+                  <label htmlFor="credencial-contrasena" className="block text-sm font-medium">{esEdicion ? "Nueva contraseña" : "Contraseña"}</label>
+                  <div className="relative">
+                    <input id="credencial-contrasena" type={mostrarContrasena ? "text" : "password"} value={valores.contrasena} onChange={(evento) => cambiar("contrasena", evento.target.value)} maxLength={2048} autoComplete="new-password" placeholder={esEdicion ? "Deja en blanco para conservarla" : "Escribe la contraseña o clave"} className="min-h-12 w-full rounded-xl border border-border-line bg-white px-4 pr-14 text-bg-dark outline-none focus:border-emerald-primary focus:ring-2 focus:ring-emerald-primary/20" />
+                    <button type="button" onClick={() => setMostrarContrasena((actual) => !actual)} aria-label={mostrarContrasena ? "Ocultar contraseña escrita" : "Mostrar contraseña escrita"} aria-pressed={mostrarContrasena} className="absolute right-1 top-1 grid h-10 w-10 place-items-center rounded-lg text-slate-text hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary">
+                      {mostrarContrasena ? <EyeOff className="h-5 w-5" aria-hidden="true" /> : <Eye className="h-5 w-5" aria-hidden="true" />}
+                    </button>
+                  </div>
+                  <button type="button" onClick={() => alternarCampo("contrasena")} className="text-sm text-emerald-primary hover:underline">Ocultar contraseña</button>
+                </div>
+              ) : (
+                <button type="button" onClick={() => alternarCampo("contrasena")} className="flex items-center gap-2 w-full rounded-xl border border-border-line bg-white/10 px-4 py-3 text-left text-sm font-medium text-bg-dark hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary">
+                  <Plus className="h-5 w-5 text-emerald-primary shrink-0" aria-hidden="true" />
+                  Añadir contraseña
+                </button>
+              )}
+            </div>
+
             {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
             <footer className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
               <button type="button" onClick={cerrar} disabled={guardando || leyendoImagen} className="min-h-11 rounded-xl border border-border-line px-5 text-sm font-semibold hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary disabled:opacity-50">Cancelar</button>

@@ -1,12 +1,17 @@
-import pytest
-from pydantic import ValidationError
-
 from app.modules.boveda.schemas import CredencialCrear
 
 
-def test_boveda_sin_minimos_es_invalida() -> None:
-    with pytest.raises(ValidationError):
-        CredencialCrear(nombre=None, dominio=None, ip=None, usuario=None, contrasena=None)
+def test_boveda_sin_datos_es_valida() -> None:
+    credencial = CredencialCrear(
+        nombre=None,
+        dominio=None,
+        ip=None,
+        usuario=None,
+        contrasena=None,
+        descripcion=None,
+    )
+
+    assert credencial.nombre is None
 
 
 def test_boveda_acepta_nombre_sin_titulo_usuario_o_contrasena() -> None:
@@ -21,9 +26,10 @@ def test_boveda_acepta_nombre_sin_titulo_usuario_o_contrasena() -> None:
     assert credencial.nombre == "Banco"
 
 
-def test_boveda_no_permite_contrasena_vacia() -> None:
-    with pytest.raises(ValidationError):
-        CredencialCrear(titulo="Banco", usuario="ana", contrasena=" ")
+def test_boveda_permita_contrasena_vacia() -> None:
+    credencial = CredencialCrear(titulo="Banco", usuario="ana", contrasena=" ")
+
+    assert credencial.contrasena == " "
 
 
 def test_boveda_acepta_titulo_usuario_y_contrasena() -> None:
