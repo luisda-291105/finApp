@@ -1,0 +1,15 @@
+[importlinter]
+root_packages =
+    app
+
+[importlinter:contract:auth-usuarios]
+name = auth solo usa la API publica de usuarios
+type = forbidden
+source_modules =
+    app.modules.auth
+forbidden_modules =
+    app.modules.usuarios.models
+    app.modules.usuarios.repository
+    app.modules.usuarios.schemas
+    app.modules.usuarios.passwords
+    app.modules.usuarios.service

@@ -1,0 +1,1 @@
+"""Aplicacion FastAPI de finApp."""
