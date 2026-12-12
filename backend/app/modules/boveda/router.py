@@ -1,7 +1,7 @@
 import io
 from typing import Any
 
-from fastapi import APIRouter, File, Request, UploadFile
+from fastapi import APIRouter, File, Request, Security, UploadFile
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
@@ -13,6 +13,7 @@ from app.modules.boveda.repository import (
     crear,
     eliminar,
     listar,
+    listar_historial,
     obtener,
 )
 from app.modules.boveda.schemas import (
@@ -21,12 +22,17 @@ from app.modules.boveda.schemas import (
 )
 from app.modules.boveda.service import clasificar, coincidencias
 from app.modules.usuarios.repository import conexion
-from app.shared.criptografia import cifrar, descifrar
+from app.shared.criptografia import descifrar
 from app.shared.http import json_safe, usuario_actual
+from app.shared.openapi import ErrorRespuesta, ResumenRespuesta, cookie_scheme
 
-router = APIRouter(prefix="/credencial", tags=["credenciales"])
+router = APIRouter(
+    prefix="/credencial",
+    tags=["credenciales"],
+    dependencies=[Security(cookie_scheme)],
+    responses={401: {"model": ErrorRespuesta, "description": "Sesion expirada o ausente."}},
+)
 ARCHIVO_IMPORTACION = File(...)
-ARCHIVO_IMAGEN = File(...)
 
 
 def publico(fila: dict[str, Any]) -> Any:
@@ -37,9 +43,9 @@ def publico(fila: dict[str, Any]) -> Any:
             "titulo",
             "nombre",
             "dominio",
-            "ip",
             "recurso",
             "usuario_acceso",
+            "usuario",
             "descripcion",
             "imagen_url",
             "falta_titulo",
@@ -49,18 +55,28 @@ def publico(fila: dict[str, Any]) -> Any:
         )
     }
     datos["imagen"] = fila.get("imagen_url")
+    datos["usuario"] = fila.get("usuario_acceso")
     datos["idCredencial"] = fila.get("id_credencial")
     return json_safe(datos)
 
 
-@router.get("/faltantes")
+@router.get(
+    "/faltantes",
+    summary="Listar credenciales incompletas",
+    description="Devuelve credenciales a las que les falta titulo o contrasena.",
+)
 def faltantes(request: Request) -> Any:
     usuario_id = usuario_actual(request)
     with conexion() as db:
         return {"tipo": "ok", "datos": [publico(row) for row in listar(usuario_id, db, True)]}
 
 
-@router.get("/resumen")
+@router.get(
+    "/resumen",
+    summary="Resumen de credenciales",
+    description="Cuenta el total de credenciales, las incompletas y las completas.",
+    response_model=ResumenRespuesta,
+)
 def resumen(request: Request) -> Any:
     usuario_id = usuario_actual(request)
     with conexion() as db:
@@ -77,9 +93,20 @@ def resumen(request: Request) -> Any:
         }
 
 
-@router.get("/buscar")
+@router.get(
+    "/buscar",
+    summary="Buscar credenciales",
+    description="Busca credenciales por titulo, recurso, usuario de acceso o dominio.",
+)
 def buscar_credencial(request: Request, termino: str = "", limit: int = 50) -> Any:
     usuario_id = usuario_actual(request)
+    if not termino.strip():
+        return {"tipo": "ok", "datos": []}
+    if len(termino.strip()) > 100:
+        return JSONResponse(
+            status_code=422,
+            content={"tipo": "error", "mensaje": "El término admite hasta 100 caracteres."},
+        )
     with conexion() as db:
         return {
             "tipo": "ok",
@@ -87,7 +114,12 @@ def buscar_credencial(request: Request, termino: str = "", limit: int = 50) -> A
         }
 
 
-@router.get("/id/{id_credencial}")
+@router.get(
+    "/id/{id_credencial}",
+    summary="Obtener detalle de credencial",
+    description="Devuelve los metadatos de una credencial sin exponer su contrasena.",
+    responses={404: {"model": ErrorRespuesta, "description": "Credencial no encontrada."}},
+)
 def detalle(id_credencial: str, request: Request) -> Any:
     usuario_id = usuario_actual(request)
     with conexion() as db:
@@ -99,20 +131,33 @@ def detalle(id_credencial: str, request: Request) -> Any:
         return {"tipo": "ok", "datos": publico(fila)}
 
 
-@router.get("")
+@router.get(
+    "",
+    summary="Listar credenciales",
+    description="Lista todas las credenciales del usuario autenticado (sin secretos).",
+)
 def listar_credenciales(request: Request) -> Any:
     usuario_id = usuario_actual(request)
     with conexion() as db:
         return {"tipo": "ok", "datos": [publico(row) for row in listar(usuario_id, db)]}
 
 
-@router.post("")
+@router.post(
+    "",
+    status_code=201,
+    summary="Crear credencial",
+    description="Registra una nueva credencial en la boveda validando duplicados.",
+    responses={
+        201: {"description": "Credencial creada."},
+        409: {"model": ErrorRespuesta, "description": "Credencial duplicada."},
+    },
+)
 def crear_credencial(datos: CredencialCrear, request: Request) -> Any:
     usuario_id = usuario_actual(request)
     fila_datos = datos.model_dump()
     contrasena = fila_datos.pop("contrasena", None)
     contrasena_presente = bool(contrasena)
-    secreto = cifrar(contrasena) if contrasena_presente else cifrar("")
+    secreto = contrasena or ""
     with conexion() as db:
         duplicados = coincidencias(usuario_id, db, fila_datos)
         if len(duplicados) >= 2:
@@ -120,7 +165,11 @@ def crear_credencial(datos: CredencialCrear, request: Request) -> Any:
                 status_code=409,
                 content={
                     "tipo": "error",
-                    "datos": {"ids": [row["id_credencial"] for row in duplicados]},
+                    "datos": {
+                        "codigo": "DUPLICADO_EXACTO",
+                        "mensaje": "Ya existe una credencial con este recurso y usuario.",
+                        "duplicados": [publico(row) for row in duplicados],
+                    },
                 },
             )
         try:
@@ -134,17 +183,29 @@ def crear_credencial(datos: CredencialCrear, request: Request) -> Any:
         except IntegrityError:
             return JSONResponse(
                 status_code=409,
-                content={"tipo": "error", "datos": {"code": "CREDENCIAL_DUPLICADA"}},
+                content={
+                    "tipo": "error",
+                    "datos": {
+                        "codigo": "DUPLICADO_EXACTO",
+                        "mensaje": "Ya existe una credencial con este recurso y usuario.",
+                        "duplicados": [publico(row) for row in duplicados],
+                    },
+                },
             )
     return JSONResponse(status_code=201, content={"tipo": "ok", "datos": publico(fila)})
 
 
-@router.put("/id/{id_credencial}")
+@router.put(
+    "/id/{id_credencial}",
+    summary="Actualizar credencial",
+    description="Actualiza campos de una credencial y registra cambios en el historial.",
+    responses={404: {"model": ErrorRespuesta, "description": "Credencial no encontrada."}},
+)
 def actualizar_credencial(id_credencial: str, datos: CredencialActualizar, request: Request) -> Any:
     usuario_id = usuario_actual(request)
     fila_datos = datos.model_dump(exclude_unset=True)
     nueva_contrasena = fila_datos.pop("contrasena", None)
-    secreto = cifrar(nueva_contrasena) if nueva_contrasena else None
+    secreto = nueva_contrasena if nueva_contrasena is not None else None
     with conexion() as db:
         fila = actualizar(usuario_id, db, id_credencial, fila_datos, secreto)
         if fila is None:
@@ -154,7 +215,12 @@ def actualizar_credencial(id_credencial: str, datos: CredencialActualizar, reque
         return {"tipo": "ok", "datos": publico(fila)}
 
 
-@router.delete("/id/{id_credencial}")
+@router.delete(
+    "/id/{id_credencial}",
+    summary="Eliminar credencial",
+    description="Elimina permanentemente una credencial de la boveda.",
+    responses={404: {"model": ErrorRespuesta, "description": "Credencial no encontrada."}},
+)
 def eliminar_credencial(id_credencial: str, request: Request) -> Any:
     usuario_id = usuario_actual(request)
     with conexion() as db:
@@ -165,7 +231,15 @@ def eliminar_credencial(id_credencial: str, request: Request) -> Any:
     return {"tipo": "ok", "mensaje": "Credencial eliminada."}
 
 
-@router.get("/{id_credencial}/contrasena")
+@router.get(
+    "/{id_credencial}/contrasena",
+    summary="Revelar contrasena de credencial",
+    description="Devuelve la contrasena de la credencial con cabeceras `Cache-Control: no-store`.",
+    responses={
+        404: {"model": ErrorRespuesta, "description": "Credencial no encontrada."},
+        500: {"model": ErrorRespuesta, "description": "Secreto no recuperable."},
+    },
+)
 def revelar(id_credencial: str, request: Request) -> Response:
     usuario_id = usuario_actual(request)
     with conexion() as db:
@@ -175,7 +249,22 @@ def revelar(id_credencial: str, request: Request) -> Response:
                 status_code=404, content={"tipo": "error", "mensaje": "No encontrada."}
             )
         try:
-            contrasena = descifrar(str(fila["secreto_cifrado"]))
+            almacenada = str(fila["secreto_cifrado"] or "")
+            if almacenada.startswith("gcm$"):
+                contrasena = descifrar(almacenada)
+                db.execute(
+                    text(
+                        "UPDATE credencial SET secreto_cifrado=:secreto "
+                        "WHERE id_credencial=:id AND id_usuario=:usuario_id"
+                    ),
+                    {
+                        "secreto": contrasena,
+                        "id": id_credencial,
+                        "usuario_id": usuario_id,
+                    },
+                )
+            else:
+                contrasena = almacenada
         except Exception:
             return JSONResponse(
                 status_code=500, content={"tipo": "error", "mensaje": "Secreto no recuperable."}
@@ -186,7 +275,51 @@ def revelar(id_credencial: str, request: Request) -> Response:
     )
 
 
-@router.post("/importar/previsualizar")
+@router.get(
+    "/{id_credencial}/historial",
+    summary="Historial de contrasenas",
+    description="Lista versiones anteriores de usuario y contrasena de la credencial.",
+    responses={404: {"model": ErrorRespuesta, "description": "Credencial no encontrada."}},
+)
+@router.get(
+    "/id/{id_credencial}/historial",
+    summary="Historial de contrasenas (ruta alternativa)",
+    responses={404: {"model": ErrorRespuesta, "description": "Credencial no encontrada."}},
+)
+def historial_contrasenas(id_credencial: str, request: Request) -> Any:
+    usuario_id = usuario_actual(request)
+    with conexion() as db:
+        fila = obtener(usuario_id, db, id_credencial)
+        if fila is None:
+            return JSONResponse(
+                status_code=404, content={"tipo": "error", "mensaje": "No encontrada."}
+            )
+        historial = listar_historial(usuario_id, db, id_credencial)
+        almacenada = str(fila.get("secreto_cifrado") or "")
+        contrasena = (
+            descifrar(almacenada) if almacenada.startswith("gcm$") else almacenada
+        )
+        # Datos creados por la versión anterior guardaban también la contraseña vigente.
+        # Se oculta solo la entrada más reciente si coincide con el valor actual.
+        usuario_acceso = str(fila.get("usuario_acceso") or "")
+        if (
+            historial
+            and historial[0].get("usuario_acceso") == usuario_acceso
+            and historial[0].get("contrasena") == contrasena
+        ):
+            historial = historial[1:]
+    return JSONResponse(
+        content={"tipo": "ok", "datos": json_safe(historial)},
+        headers={"Cache-Control": "no-store", "Pragma": "no-cache", "Expires": "0"},
+    )
+
+
+@router.post(
+    "/importar/previsualizar",
+    summary="Previsualizar importacion de credenciales",
+    description="Procesa un archivo CSV o XLSX (max. 2 MB) y previsualiza las filas a importar.",
+    responses={422: {"model": ErrorRespuesta, "description": "Formato o tamano invalido."}},
+)
 async def importar_preview(
     request: Request,
     archivo: UploadFile = ARCHIVO_IMPORTACION,
@@ -245,7 +378,11 @@ class ImportarConfirmarBoveda(BaseModel):
     filas: list[CredencialCrear] = Field(min_length=1, max_length=1000)
 
 
-@router.post("/importar/confirmar")
+@router.post(
+    "/importar/confirmar",
+    summary="Confirmar importacion de credenciales",
+    description="Crea en lote las credenciales validadas tras la previsualizacion.",
+)
 def importar_confirmar(datos: ImportarConfirmarBoveda, request: Request) -> Any:
     usuario_id = usuario_actual(request)
     creados: list[str] = []
@@ -258,7 +395,9 @@ def importar_confirmar(datos: ImportarConfirmarBoveda, request: Request) -> Any:
                 contrasena = fila_datos.pop("contrasena")
                 accion = clasificar(usuario_id, db, fila_datos)
                 if accion["accion"] == "crear":
-                    creada = crear(usuario_id, db, fila_datos, cifrar(contrasena))
+                    creada = crear(
+                        usuario_id, db, fila_datos, contrasena, bool(contrasena)
+                    )
                     creados.append(creada["id_credencial"])
                 elif accion["accion"] == "ambiguo":
                     omitidos.extend(accion["ids"])
@@ -267,7 +406,11 @@ def importar_confirmar(datos: ImportarConfirmarBoveda, request: Request) -> Any:
     return {"tipo": "ok", "datos": {"creados": creados, "omitidos": omitidos}}
 
 
-@router.get("/duplicados")
+@router.get(
+    "/duplicados",
+    summary="Detectar credenciales duplicadas",
+    description="Agrupa credenciales con el mismo recurso y usuario de acceso.",
+)
 def duplicados(request: Request) -> Any:
     usuario_id = usuario_actual(request)
     with conexion() as db:
@@ -293,7 +436,12 @@ class FusionarCredencial(BaseModel):
     confirmar: bool = False
 
 
-@router.post("/fusionar")
+@router.post(
+    "/fusionar",
+    summary="Fusionar credencial",
+    description="Valida la existencia de la credencial destino y confirma la fusion.",
+    responses={404: {"model": ErrorRespuesta, "description": "Credencial no encontrada."}},
+)
 def fusionar_credencial(datos: FusionarCredencial, request: Request) -> Any:
     usuario_id = usuario_actual(request)
     with conexion() as db:

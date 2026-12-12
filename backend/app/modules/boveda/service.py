@@ -6,7 +6,7 @@ from sqlalchemy.engine import Connection
 
 def coincidencias(usuario_id: str, db: Connection, datos: dict[str, Any]) -> list[dict[str, Any]]:
     recurso = (
-        datos.get("recurso") or datos.get("nombre") or datos.get("dominio") or datos.get("ip") or ""
+        datos.get("recurso") or datos.get("nombre") or datos.get("dominio") or ""
     ).strip()
     usuario = (datos.get("usuario") or "").strip()
     condiciones: list[str] = []

@@ -1,8 +1,8 @@
 /**
  * @uso        Crear o editar los campos visibles de una credencial
  * @funciones  CredencialFormularioModal({ credencial, abierto, triggerRef, alCerrar, alGuardar })
- * @datos      Envía nombre, dominio, IP, usuario, imagen y contraseña sin precargar el secreto
- * @eventos    Submit, selección de imagen, revelado local y cierre del diálogo
+ * @datos      Envía nombre, dominio, usuario, URL de imagen y contraseña sin precargar el secreto
+ * @eventos    Submit, cambios de campos y cierre del diálogo
  * @estados    valores, vistaPrevia, error, guardando, mostrarContrasena
  * @usadoPor   CredencialesPage
  */
@@ -16,10 +16,8 @@ import {
   generarNombreDesdeDominio,
   normalizarNombreCredencial,
 } from "../../utils/generarNombreDesdeDominio";
+import { urlFaviconProveedor } from "../../../../utils/favicon";
 import DuplicadoCredencialModal from "./DuplicadoCredencialModal";
-
-const MAX_IMAGEN_BYTES = 2 * 1024 * 1024;
-const TIPOS_IMAGEN = ["image/png", "image/jpeg", "image/gif", "image/webp"];
 
 function opcionesTrampa(refPanel) {
   return {
@@ -28,15 +26,6 @@ function opcionesTrampa(refPanel) {
     initialFocus: () => refPanel.current,
     returnFocusOnDeactivate: false,
   };
-}
-
-function leerImagen(archivo) {
-  return new Promise((resolver, rechazar) => {
-    const lector = new FileReader();
-    lector.onload = () => resolver(String(lector.result || ""));
-    lector.onerror = () => rechazar(new Error("No se pudo leer la imagen."));
-    lector.readAsDataURL(archivo);
-  });
 }
 
 export default function CredencialFormularioModal({
@@ -52,7 +41,6 @@ export default function CredencialFormularioModal({
   const [valores, setValores] = useState({
     nombre: "",
     dominio: "",
-    ip: "",
     usuario: "",
     contrasena: "",
     imagen: "",
@@ -60,8 +48,8 @@ export default function CredencialFormularioModal({
   });
   const [error, setError] = useState("");
   const [guardando, setGuardando] = useState(false);
-  const [leyendoImagen, setLeyendoImagen] = useState(false);
   const [mostrarContrasena, setMostrarContrasena] = useState(false);
+  const [limpiarContrasena, setLimpiarContrasena] = useState(false);
   const [cambiosPendientes, setCambiosPendientes] = useState(false);
   const [duplicado, setDuplicado] = useState(null);
   const [solicitudPendiente, setSolicitudPendiente] = useState(null);
@@ -69,7 +57,6 @@ export default function CredencialFormularioModal({
     imagen: false,
     nombre: false,
     dominio: false,
-    ip: false,
     usuario: false,
     contrasena: false,
     descripcion: false,
@@ -77,17 +64,20 @@ export default function CredencialFormularioModal({
 
   useEffect(() => {
     if (!abierto) return;
+    const imagenGuardada = String(credencial?.imagen ?? credencial?.imagen_url ?? "");
+    const imagenUrl = /^https?:\/\//i.test(imagenGuardada) ? imagenGuardada : "";
+    const fuente = String(credencial?.dominio || "");
     setValores({
-      nombre: String(credencial?.nombre || (!credencial?.dominio && !credencial?.ip ? credencial?.recurso : "") || ""),
+      nombre: String(credencial?.nombre || (!credencial?.dominio ? credencial?.recurso : "") || ""),
       dominio: String(credencial?.dominio || ""),
-      ip: String(credencial?.ip || ""),
       usuario: String(credencial?.usuario || ""),
       descripcion: String(credencial?.descripcion || ""),
       contrasena: "",
-      imagen: String(credencial?.imagen || ""),
+      imagen: imagenUrl || urlFaviconProveedor(fuente),
     });
     setError("");
     setMostrarContrasena(false);
+    setLimpiarContrasena(false);
     setCambiosPendientes(false);
     setDuplicado(null);
     setSolicitudPendiente(null);
@@ -95,7 +85,7 @@ export default function CredencialFormularioModal({
   }, [abierto, credencial]);
 
   const cerrar = () => {
-    if (guardando || leyendoImagen || duplicado) return;
+    if (guardando || duplicado) return;
     if (cambiosPendientes && !window.confirm("¿Descartar los cambios de esta credencial?")) return;
     alCerrar();
   };
@@ -117,38 +107,19 @@ export default function CredencialFormularioModal({
 
   const cambiarDominio = (dominio) => {
     setValores((actuales) => {
+      const faviconAnterior = urlFaviconProveedor(actuales.dominio);
+      const imagen = !actuales.imagen || (faviconAnterior && actuales.imagen === faviconAnterior)
+        ? urlFaviconProveedor(dominio)
+        : actuales.imagen;
       const nombreActual = actuales.nombre.trim();
       const puedeSugerir = !nombreActual || nombreActual === nombreGeneradoRef.current;
-      if (!puedeSugerir) return { ...actuales, dominio };
+      if (!puedeSugerir) return { ...actuales, dominio, imagen };
 
       const nombreGenerado = generarNombreDesdeDominio(dominio);
       nombreGeneradoRef.current = nombreGenerado;
-      return { ...actuales, dominio, nombre: nombreGenerado };
+      return { ...actuales, dominio, imagen, nombre: nombreGenerado };
     });
     setCambiosPendientes(true);
-  };
-
-  const seleccionarImagen = async (evento) => {
-    const archivo = evento.target.files?.[0];
-    evento.target.value = "";
-    if (!archivo) return;
-    if (!TIPOS_IMAGEN.includes(archivo.type)) {
-      setError("Usa una imagen PNG, JPG, GIF o WebP.");
-      return;
-    }
-    if (archivo.size > MAX_IMAGEN_BYTES) {
-      setError("La imagen no puede superar 2 MB.");
-      return;
-    }
-    setLeyendoImagen(true);
-    setError("");
-    try {
-      cambiar("imagen", await leerImagen(archivo));
-    } catch (fallo) {
-      setError(fallo.message || "No se pudo leer la imagen.");
-    } finally {
-      setLeyendoImagen(false);
-    }
   };
 
   const ejecutarGuardado = async (payload, confirmarDuplicado) => {
@@ -163,11 +134,12 @@ export default function CredencialFormularioModal({
       setSolicitudPendiente(null);
       alCerrar();
     } catch (fallo) {
+      const datosFallo = fallo?.datos?.datos || fallo?.datos;
       const esDuplicado =
         fallo?.status === 409 &&
-        (fallo?.datos?.codigo === "DUPLICADO_EXACTO" || fallo?.datos?.codigo === "CASI_DUPLICADO");
+        (datosFallo?.codigo === "DUPLICADO_EXACTO" || datosFallo?.codigo === "CASI_DUPLICADO");
       if (esDuplicado) {
-        setDuplicado(fallo.datos);
+        setDuplicado(datosFallo);
         setSolicitudPendiente(payload);
       } else {
         setError(fallo?.message || "No se pudo guardar la credencial.");
@@ -182,11 +154,10 @@ export default function CredencialFormularioModal({
     evento.preventDefault();
     const nombre = (valores.nombre ?? "").trim();
     const dominio = (valores.dominio ?? "").trim();
-    const ip = (valores.ip ?? "").trim();
     const usuario = (valores.usuario ?? "").trim();
-    const contrasena = (valores.contrasena ?? "").trim();
-    if (nombre.length > 255 || dominio.length > 255 || ip.length > 45 || usuario.length > 255) {
-      setError("Nombre y dominio admiten hasta 255 caracteres, la IP 45 y el usuario 255.");
+    const contrasena = String(valores.contrasena ?? "");
+    if (nombre.length > 255 || dominio.length > 255 || usuario.length > 255) {
+      setError("Nombre, dominio y usuario admiten hasta 255 caracteres.");
       return;
     }
     if (contrasena.length > 2048) {
@@ -194,23 +165,21 @@ export default function CredencialFormularioModal({
       return;
     }
     const imagen = (valores.imagen ?? "").trim();
-    const imagenEsArchivo = imagen.startsWith("data:");
-    if (!imagenEsArchivo && imagen && !/^https?:\/\//i.test(imagen)) {
+    if (imagen && !/^https?:\/\//i.test(imagen)) {
       setError("La URL de la imagen debe empezar por http:// o https://.");
       return;
     }
-    if (!imagenEsArchivo && imagen.length > 2048) {
+    if (imagen.length > 2048) {
       setError("La URL de la imagen admite hasta 2048 caracteres.");
       return;
     }
     ejecutarGuardado({
       nombre,
       dominio,
-      ip,
       usuario,
       descripcion: (valores.descripcion ?? "").trim(),
       imagen,
-      contrasena: contrasena || null,
+      contrasena: limpiarContrasena ? "" : contrasena === "" ? null : contrasena,
     }, false);
   };
 
@@ -221,9 +190,8 @@ export default function CredencialFormularioModal({
 
   const esEdicion = Boolean(credencial);
   const titulo = esEdicion ? "Editar credencial" : "Nueva credencial";
-  const imagenEsArchivo = valores.imagen.startsWith("data:");
-  const urlImagen = imagenEsArchivo ? "" : valores.imagen;
-  const fuenteFavicon = valores.dominio || valores.ip;
+  const urlImagen = valores.imagen;
+  const fuenteFavicon = valores.dominio;
 
   return (
     <>
@@ -269,20 +237,11 @@ export default function CredencialFormularioModal({
                         className="h-14 w-14"
                       />
                     )}
-                    <div className="flex flex-wrap gap-2">
-                      <label className="inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-border-line px-3 text-sm font-medium hover:bg-black/5 focus-within:ring-2 focus-within:ring-emerald-primary">
-                        {leyendoImagen ? "Leyendo imagen…" : "Elegir imagen"}
-                        <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" onChange={seleccionarImagen} disabled={guardando || leyendoImagen} className="sr-only" />
-                      </label>
-                      {valores.imagen && <button type="button" onClick={() => cambiar("imagen", "")} disabled={guardando} className="min-h-11 rounded-xl px-3 text-sm text-slate-text underline decoration-border-line underline-offset-4 hover:text-bg-dark">Quitar imagen</button>}
-                    </div>
                   </div>
                   <label htmlFor="credencial-imagen-url" className="block text-sm font-medium">URL de la imagen</label>
-                  <input id="credencial-imagen-url" type="url" inputMode="url" value={urlImagen} onChange={(evento) => cambiar("imagen", evento.target.value)} maxLength={2048} disabled={guardando || leyendoImagen} placeholder="https://ejemplo.com/imagen.png" className="min-h-12 w-full rounded-xl border border-border-line bg-white px-4 text-bg-dark outline-none focus:border-emerald-primary focus:ring-2 focus:ring-emerald-primary/20 disabled:opacity-50" />
-                  {imagenEsArchivo ? (
-                    <p className="mt-2 text-xs text-slate-text">Origen: archivo cargado desde tu dispositivo. Escribe una URL o elige otro archivo para reemplazarlo.</p>
-                  ) : urlImagen ? (
-                    <p className="mt-2 break-all text-xs text-slate-text">Origen de la imagen: {urlImagen}</p>
+                  <input id="credencial-imagen-url" type="url" inputMode="url" value={urlImagen} onChange={(evento) => cambiar("imagen", evento.target.value)} maxLength={2048} disabled={guardando} placeholder="https://ejemplo.com/imagen.png" className="min-h-12 w-full rounded-xl border border-border-line bg-white px-4 text-bg-dark outline-none focus:border-emerald-primary focus:ring-2 focus:ring-emerald-primary/20 disabled:opacity-50" />
+                  {urlImagen ? (
+                    <p className="mt-2 break-all text-xs text-slate-text">Imagen desde: {urlImagen}</p>
                   ) : fuenteFavicon ? (
                     <p className="mt-2 break-all text-xs text-slate-text">Vista previa: icono del sitio {fuenteFavicon}</p>
                   ) : null}
@@ -327,39 +286,6 @@ export default function CredencialFormularioModal({
                 </button>
               )}
             </div>
-
-            {/* Campo IP - colapsable */}
-            <div>
-              {camposExpandidos.ip ? (
-                <div className="space-y-2 animate-slide-down">
-                  <label htmlFor="credencial-ip" className="block text-sm font-medium">IP</label>
-                  <input id="credencial-ip" value={valores.ip} onChange={(evento) => cambiar("ip", evento.target.value)} maxLength={45} autoComplete="off" placeholder="Ej. 192.168.1.1" className="min-h-12 w-full rounded-xl border border-border-line bg-white px-4 text-bg-dark outline-none focus:border-emerald-primary focus:ring-2 focus:ring-emerald-primary/20" />
-                  <button type="button" onClick={() => alternarCampo("ip")} className="text-sm text-emerald-primary hover:underline">Ocultar IP</button>
-                </div>
-              ) : (
-                <button type="button" onClick={() => alternarCampo("ip")} className="flex items-center gap-2 w-full rounded-xl border border-border-line bg-white/10 px-4 py-3 text-left text-sm font-medium text-bg-dark hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary">
-                  <Plus className="h-5 w-5 text-emerald-primary shrink-0" aria-hidden="true" />
-                  Añadir IP
-                </button>
-              )}
-            </div>
-
-            {/* Campo Usuario - colapsable */}
-            <div>
-              {camposExpandidos.usuario ? (
-                <div className="space-y-2 animate-slide-down">
-                  <label htmlFor="credencial-usuario" className="block text-sm font-medium">Usuario</label>
-                  <input id="credencial-usuario" value={valores.usuario} onChange={(evento) => cambiar("usuario", evento.target.value)} maxLength={255} autoComplete="username" placeholder="Nombre de usuario o cuenta" className="min-h-12 w-full rounded-xl border border-border-line bg-white px-4 text-bg-dark outline-none focus:border-emerald-primary focus:ring-2 focus:ring-emerald-primary/20" />
-                  <button type="button" onClick={() => alternarCampo("usuario")} className="text-sm text-emerald-primary hover:underline">Ocultar usuario</button>
-                </div>
-              ) : (
-                <button type="button" onClick={() => alternarCampo("usuario")} className="flex items-center gap-2 w-full rounded-xl border border-border-line bg-white/10 px-4 py-3 text-left text-sm font-medium text-bg-dark hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary">
-                  <Plus className="h-5 w-5 text-emerald-primary shrink-0" aria-hidden="true" />
-                  Añadir usuario
-                </button>
-              )}
-            </div>
-
             {/* Campo Descripción - colapsable */}
             <div>
               {camposExpandidos.descripcion ? (
@@ -396,6 +322,17 @@ export default function CredencialFormularioModal({
                     </button>
                   </div>
                   <button type="button" onClick={() => alternarCampo("contrasena")} className="text-sm text-emerald-primary hover:underline">Ocultar contraseña</button>
+                  {esEdicion && (
+                    <label className="flex items-center gap-2 text-sm text-slate-text">
+                      <input
+                        type="checkbox"
+                        checked={limpiarContrasena}
+                        onChange={(evento) => setLimpiarContrasena(evento.target.checked)}
+                        className="h-4 w-4 accent-emerald-primary"
+                      />
+                      Eliminar la contraseña guardada
+                    </label>
+                  )}
                 </div>
               ) : (
                 <button type="button" onClick={() => alternarCampo("contrasena")} className="flex items-center gap-2 w-full rounded-xl border border-border-line bg-white/10 px-4 py-3 text-left text-sm font-medium text-bg-dark hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary">
@@ -407,8 +344,8 @@ export default function CredencialFormularioModal({
 
             {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
             <footer className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
-              <button type="button" onClick={cerrar} disabled={guardando || leyendoImagen} className="min-h-11 rounded-xl border border-border-line px-5 text-sm font-semibold hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary disabled:opacity-50">Cancelar</button>
-              <button type="submit" disabled={guardando || leyendoImagen} className="min-h-11 rounded-xl bg-emerald-primary px-5 text-sm font-semibold text-white transition-colors hover:bg-emerald-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">{guardando ? "Guardando…" : esEdicion ? "Guardar cambios" : "Guardar credencial"}</button>
+              <button type="button" onClick={cerrar} disabled={guardando} className="min-h-11 rounded-xl border border-border-line px-5 text-sm font-semibold hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary disabled:opacity-50">Cancelar</button>
+              <button type="submit" disabled={guardando} className="min-h-11 rounded-xl bg-emerald-primary px-5 text-sm font-semibold text-white transition-colors hover:bg-emerald-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">{guardando ? "Guardando…" : esEdicion ? "Guardar cambios" : "Guardar credencial"}</button>
             </footer>
           </form>
         </section>

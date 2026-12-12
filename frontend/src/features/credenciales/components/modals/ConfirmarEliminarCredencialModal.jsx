@@ -25,7 +25,7 @@ export default function ConfirmarEliminarCredencialModal({
 }) {
   const panelRef = useRef(null);
   const abierta = Boolean(credencial);
-  const nombre = credencial?.nombre || credencial?.recurso || credencial?.dominio || credencial?.ip || "credencial";
+  const nombre = credencial?.nombre || credencial?.recurso || credencial?.dominio || "credencial";
   useCierreConEsc({ activo: abierta, zIndex: 60, alCerrar: () => !cargando && alCerrar() });
   useRetornoDeFoco({ activo: abierta, triggerRef });
   if (!abierta) return null;

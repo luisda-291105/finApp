@@ -3,7 +3,7 @@ import io
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, File, Request, UploadFile
+from fastapi import APIRouter, File, Request, Security, UploadFile
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
@@ -21,8 +21,6 @@ from app.modules.contactos.repository import (
 from app.modules.contactos.schemas import (
     ContactoActualizar,
     ContactoCrear,
-    EtiquetaActualizar,
-    EtiquetaCrear,
     FusionarContacto,
     RelacionCrear,
 )
@@ -33,32 +31,55 @@ from app.modules.contactos.service import (
 )
 from app.modules.usuarios.repository import conexion
 from app.shared.http import json_safe, usuario_actual
+from app.shared.openapi import ErrorRespuesta, ResumenRespuesta, cookie_scheme
 
-router = APIRouter(prefix="/contacto", tags=["contactos"])
+router = APIRouter(
+    prefix="/contacto",
+    tags=["contactos"],
+    dependencies=[Security(cookie_scheme)],
+    responses={401: {"model": ErrorRespuesta, "description": "Sesion expirada o ausente."}},
+)
 
 
-@router.get("/faltantes")
+@router.get(
+    "/faltantes",
+    summary="Listar contactos incompletos",
+    description="Devuelve los contactos a los que les falta nombre o telefono.",
+)
 def faltantes(request: Request) -> Any:
     usuario_id = usuario_actual(request)
     with conexion() as db:
         return {"tipo": "ok", "datos": listar(usuario_id, db, faltantes=True)}
 
 
-@router.get("/resumen")
+@router.get(
+    "/resumen",
+    summary="Resumen de contactos",
+    description="Cuenta el total de contactos, los incompletos y los completos.",
+    response_model=ResumenRespuesta,
+)
 def resumen_contactos(request: Request) -> Any:
     usuario_id = usuario_actual(request)
     with conexion() as db:
         return {"tipo": "ok", "datos": resumen(usuario_id, db)}
 
 
-@router.get("/nombre/{nombre}")
+@router.get(
+    "/nombre/{nombre}",
+    summary="Buscar contactos por nombre",
+    description="Busca contactos cuyo nombre, telefono, correo, cargo o empresa coincida.",
+)
 def por_nombre(nombre: str, request: Request, limit: int = 50) -> Any:
     usuario_id = usuario_actual(request)
     with conexion() as db:
         return {"tipo": "ok", "datos": buscar(usuario_id, db, nombre, limit)}
 
 
-@router.get("/nota/{nota}")
+@router.get(
+    "/nota/{nota}",
+    summary="Buscar contactos por nota",
+    description="Filtra contactos cuya nota contenga el texto indicado.",
+)
 def por_nota(nota: str, request: Request, limit: int = 50) -> Any:
     usuario_id = usuario_actual(request)
     with conexion() as db:
@@ -69,7 +90,11 @@ def por_nota(nota: str, request: Request, limit: int = 50) -> Any:
         }
 
 
-@router.get("/telefono/{telefono}")
+@router.get(
+    "/telefono/{telefono}",
+    summary="Buscar contactos por telefono",
+    description="Busca contactos normalizando los digitos del numero telefonico.",
+)
 def por_telefono(telefono: str, request: Request, limit: int = 50) -> Any:
     usuario_id = usuario_actual(request)
     norm = "".join(ch for ch in telefono if ch.isdigit())
@@ -92,7 +117,12 @@ def por_telefono(telefono: str, request: Request, limit: int = 50) -> Any:
         return {"tipo": "ok", "datos": [dict(row) for row in filas]}
 
 
-@router.get("/usuario/{id_usuario}")
+@router.get(
+    "/usuario/{id_usuario}",
+    summary="Listar contactos del usuario",
+    description="Devuelve todos los contactos pertenecientes al usuario autenticado.",
+    responses={404: {"model": ErrorRespuesta, "description": "Usuario no encontrado."}},
+)
 def por_usuario(id_usuario: str, request: Request) -> Any:
     usuario_id = usuario_actual(request)
     if id_usuario != usuario_id:
@@ -108,7 +138,12 @@ def por_usuario(id_usuario: str, request: Request) -> Any:
         return {"tipo": "ok", "datos": datos}
 
 
-@router.post("/importar/previsualizar")
+@router.post(
+    "/importar/previsualizar",
+    summary="Previsualizar importacion de contactos",
+    description="Analiza un archivo CSV o XLSX (max. 2 MB) antes de confirmar la importacion.",
+    responses={422: {"model": ErrorRespuesta, "description": "Archivo invalido o excede 2 MB."}},
+)
 async def importar_preview(
     request: Request,
     archivo: UploadFile = File(...),  # noqa: B008
@@ -123,7 +158,11 @@ class ImportarConfirmar(BaseModel):
     filas: list[ContactoCrear] = Field(min_length=1, max_length=1000)
 
 
-@router.post("/importar/confirmar")
+@router.post(
+    "/importar/confirmar",
+    summary="Confirmar importacion de contactos",
+    description="Crea o fusiona los contactos validados a partir de la previsualizacion.",
+)
 def importar_confirmar(datos: ImportarConfirmar, request: Request) -> Any:
     usuario_id = usuario_actual(request)
     creados: list[str] = []
@@ -160,7 +199,11 @@ def importar_confirmar(datos: ImportarConfirmar, request: Request) -> Any:
     }
 
 
-@router.get("/duplicados")
+@router.get(
+    "/duplicados",
+    summary="Detectar contactos duplicados",
+    description="Lista numeros telefonicos normalizados repetidos en la agenda del usuario.",
+)
 def duplicados(request: Request) -> Any:
     usuario_id = usuario_actual(request)
     with conexion() as db:
@@ -183,7 +226,12 @@ def duplicados(request: Request) -> Any:
         return {"tipo": "ok", "datos": [dict(row) for row in filas]}
 
 
-@router.post("/fusionar")
+@router.post(
+    "/fusionar",
+    summary="Fusionar contacto",
+    description="Completa campos faltantes y normaliza un contacto destino.",
+    responses={404: {"model": ErrorRespuesta, "description": "Contacto no encontrado."}},
+)
 def fusionar_contacto(datos: FusionarContacto, request: Request) -> Any:
     usuario_id = usuario_actual(request)
     existente = None
@@ -197,7 +245,12 @@ def fusionar_contacto(datos: FusionarContacto, request: Request) -> Any:
     return {"tipo": "ok", "datos": resultado}
 
 
-@router.get("/id/{id_contacto}")
+@router.get(
+    "/id/{id_contacto}",
+    summary="Obtener detalle de contacto",
+    description="Devuelve la informacion completa de un contacto por su identificador.",
+    responses={404: {"model": ErrorRespuesta, "description": "Contacto no encontrado."}},
+)
 def detalle(id_contacto: str, request: Request) -> Any:
     usuario_id = usuario_actual(request)
     with conexion() as db:
@@ -209,7 +262,11 @@ def detalle(id_contacto: str, request: Request) -> Any:
         return {"tipo": "ok", "datos": fila}
 
 
-@router.get("/")
+@router.get(
+    "/",
+    summary="Listar contactos",
+    description="Lista los contactos del usuario; permite filtrar por datos faltantes.",
+)
 def listar_contactos(request: Request, faltantes: bool = False) -> Any:
     usuario_id = usuario_actual(request)
     with conexion() as db:
@@ -223,12 +280,25 @@ def listar_contactos(request: Request, faltantes: bool = False) -> Any:
         return {"tipo": "ok", "datos": datos}
 
 
-@router.get("")
+@router.get(
+    "",
+    summary="Listar contactos (sin barra final)",
+    description="Alias de `GET /contacto/` para listar los contactos del usuario.",
+)
 def listar_sin_slash(request: Request, faltantes: bool = False) -> Any:
     return listar_contactos(request, faltantes)
 
 
-@router.post("")
+@router.post(
+    "",
+    status_code=201,
+    summary="Crear contacto",
+    description="Registra un contacto nuevo validando posibles duplicados.",
+    responses={
+        201: {"description": "Contacto creado."},
+        409: {"model": ErrorRespuesta, "description": "Contacto o telefono duplicado."},
+    },
+)
 def crear_contacto(datos: ContactoCrear, request: Request) -> Any:
     usuario_id = usuario_actual(request)
     coincidencias = []
@@ -257,8 +327,23 @@ def crear_contacto(datos: ContactoCrear, request: Request) -> Any:
     return JSONResponse(status_code=201, content=json_safe({"tipo": "ok", "datos": fila}))
 
 
-@router.put("/id/{id_contacto}")
-@router.put("/{id_contacto}")
+@router.put(
+    "/id/{id_contacto}",
+    summary="Actualizar contacto",
+    description="Modifica los datos de un contacto existente y opcionalmente lo fusiona.",
+    responses={
+        404: {"model": ErrorRespuesta, "description": "Contacto no encontrado."},
+        409: {"model": ErrorRespuesta, "description": "Telefono duplicado."},
+    },
+)
+@router.put(
+    "/{id_contacto}",
+    summary="Actualizar contacto (ruta corta)",
+    responses={
+        404: {"model": ErrorRespuesta, "description": "Contacto no encontrado."},
+        409: {"model": ErrorRespuesta, "description": "Telefono duplicado."},
+    },
+)
 def actualizar_contacto(
     id_contacto: str, datos: ContactoActualizar, request: Request, confirmarFusion: bool = False
 ) -> Any:
@@ -292,8 +377,17 @@ def actualizar_contacto(
         return {"tipo": "ok", "datos": fila}
 
 
-@router.delete("/id/{id_contacto}")
-@router.delete("/{id_contacto}")
+@router.delete(
+    "/id/{id_contacto}",
+    summary="Eliminar contacto",
+    description="Elimina permanentemente un contacto del usuario.",
+    responses={404: {"model": ErrorRespuesta, "description": "Contacto no encontrado."}},
+)
+@router.delete(
+    "/{id_contacto}",
+    summary="Eliminar contacto (ruta corta)",
+    responses={404: {"model": ErrorRespuesta, "description": "Contacto no encontrado."}},
+)
 def eliminar_contacto(id_contacto: str, request: Request) -> Any:
     usuario_id = usuario_actual(request)
     with conexion() as db:
@@ -304,159 +398,12 @@ def eliminar_contacto(id_contacto: str, request: Request) -> Any:
     return {"tipo": "ok", "mensaje": "Contacto eliminado."}
 
 
-@router.get("/etiquetas")
-def listar_etiquetas(request: Request) -> Any:
-    usuario_id = usuario_actual(request)
-    with conexion() as db:
-        filas = (
-            db.execute(
-                text(
-                    "SELECT * FROM etiqueta WHERE id_usuario = :usuario_id "
-                    "AND modulo = 'contacto' ORDER BY nombre, id_etiqueta"
-                ),
-                {"usuario_id": usuario_id},
-            )
-            .mappings()
-            .all()
-        )
-        return {"tipo": "ok", "datos": [dict(row) for row in filas]}
-
-
-@router.post("/etiquetas")
-def crear_etiqueta(datos: EtiquetaCrear, request: Request) -> Any:
-    usuario_id = usuario_actual(request)
-    id_etiqueta = str(uuid.uuid4())
-    with conexion() as db:
-        if (
-            db.execute(
-                text(
-                    "SELECT COUNT(*) FROM etiqueta "
-                    "WHERE id_usuario = :usuario_id AND modulo = 'contacto'"
-                ),
-                {"usuario_id": usuario_id},
-            ).scalar_one()
-            >= 100
-        ):
-            return JSONResponse(
-                status_code=409, content={"tipo": "error", "mensaje": "Limite de etiquetas."}
-            )
-        try:
-            db.execute(
-                text(
-                    "INSERT INTO etiqueta "
-                    "(id_etiqueta,id_usuario,nombre,categoria,modulo) "
-                    "VALUES (:id,:usuario,:nombre,:categoria,'contacto')"
-                ),
-                {
-                    "id": id_etiqueta,
-                    "usuario": usuario_id,
-                    "nombre": datos.nombre,
-                    "categoria": datos.categoria,
-                },
-            )
-        except Exception:
-            return JSONResponse(
-                status_code=409, content={"tipo": "error", "mensaje": "Etiqueta duplicada."}
-            )
-    return JSONResponse(
-        status_code=201, content={"tipo": "ok", "datos": {"id_etiqueta": id_etiqueta}}
-    )
-
-
-@router.patch("/etiquetas/{id_etiqueta}")
-def actualizar_etiqueta(id_etiqueta: str, datos: EtiquetaActualizar, request: Request) -> Any:
-    usuario_id = usuario_actual(request)
-    cambios = datos.model_dump(exclude_unset=True)
-    if not cambios:
-        return {"tipo": "ok", "datos": {}}
-    with conexion() as db:
-        result = db.execute(
-            text(
-                "UPDATE etiqueta SET "
-                "nombre = COALESCE(:nombre, nombre), "
-                "categoria = COALESCE(:categoria, categoria) "
-                "WHERE id_etiqueta = :id_etiqueta AND id_usuario = :usuario_id"
-            ),
-            {
-                "nombre": cambios.get("nombre"),
-                "categoria": cambios.get("categoria"),
-                "id_etiqueta": id_etiqueta,
-                "usuario": usuario_id,
-                "usuario_id": usuario_id,
-            },
-        )
-        if result.rowcount != 1:
-            return JSONResponse(
-                status_code=404, content={"tipo": "error", "mensaje": "No encontrada."}
-            )
-    return {"tipo": "ok", "datos": {"id_etiqueta": id_etiqueta}}
-
-
-@router.delete("/etiquetas/{id_etiqueta}")
-def eliminar_etiqueta(id_etiqueta: str, request: Request) -> Any:
-    usuario_id = usuario_actual(request)
-    with conexion() as db:
-        result = db.execute(
-            text(
-                "DELETE FROM etiqueta WHERE id_etiqueta = :id_etiqueta AND id_usuario = :usuario_id"
-            ),
-            {"id_etiqueta": id_etiqueta, "usuario_id": usuario_id},
-        )
-        if result.rowcount != 1:
-            return JSONResponse(
-                status_code=404, content={"tipo": "error", "mensaje": "No encontrada."}
-            )
-    return {"tipo": "ok", "mensaje": "Etiqueta eliminada."}
-
-
-@router.post("/{id_contacto}/etiquetas")
-def asignar_etiqueta(id_contacto: str, datos: EtiquetaCrear, request: Request) -> Any:
-    usuario_id = usuario_actual(request)
-    with conexion() as db:
-        if obtener(usuario_id, db, id_contacto) is None:
-            return JSONResponse(
-                status_code=404, content={"tipo": "error", "mensaje": "No encontrado."}
-            )
-        fila = db.execute(
-            text(
-                "SELECT id_etiqueta FROM etiqueta "
-                "WHERE id_usuario = :usuario_id AND modulo = 'contacto' AND nombre = :nombre"
-            ),
-            {"usuario_id": usuario_id, "nombre": datos.nombre},
-        ).first()
-        if fila is None:
-            return JSONResponse(
-                status_code=404, content={"tipo": "error", "mensaje": "Etiqueta no encontrada."}
-            )
-        db.execute(
-            text(
-                "INSERT IGNORE INTO contacto_etiqueta (id_contacto, id_etiqueta) "
-                "VALUES (:id_contacto, :id_etiqueta)"
-            ),
-            {"id_contacto": id_contacto, "id_etiqueta": fila[0]},
-        )
-    return {"tipo": "ok", "datos": {"id_contacto": id_contacto, "id_etiqueta": fila[0]}}
-
-
-@router.delete("/{id_contacto}/etiquetas")
-def quitar_etiqueta(id_contacto: str, id_etiqueta: str, request: Request) -> Any:
-    usuario_id = usuario_actual(request)
-    with conexion() as db:
-        if obtener(usuario_id, db, id_contacto) is None:
-            return JSONResponse(
-                status_code=404, content={"tipo": "error", "mensaje": "No encontrado."}
-            )
-        db.execute(
-            text(
-                "DELETE FROM contacto_etiqueta "
-                "WHERE id_contacto = :id_contacto AND id_etiqueta = :id_etiqueta"
-            ),
-            {"id_contacto": id_contacto, "id_etiqueta": id_etiqueta},
-        )
-    return {"tipo": "ok", "mensaje": "Etiqueta quitada."}
-
-
-@router.get("/{id_contacto}/relaciones")
+@router.get(
+    "/{id_contacto}/relaciones",
+    summary="Listar relaciones del contacto",
+    description="Obtiene los vinculos registrados entre el contacto y otros contactos.",
+    responses={404: {"model": ErrorRespuesta, "description": "Contacto no encontrado."}},
+)
 def listar_relaciones(id_contacto: str, request: Request) -> Any:
     usuario_id = usuario_actual(request)
     with conexion() as db:
@@ -480,7 +427,18 @@ def listar_relaciones(id_contacto: str, request: Request) -> Any:
         return {"tipo": "ok", "datos": [dict(row) for row in filas]}
 
 
-@router.post("/{id_contacto}/relaciones")
+@router.post(
+    "/{id_contacto}/relaciones",
+    status_code=201,
+    summary="Crear relacion entre contactos",
+    description="Asocia dos contactos existentes con un tipo de relacion.",
+    responses={
+        201: {"description": "Relacion creada."},
+        404: {"model": ErrorRespuesta, "description": "Contacto origen o destino no encontrado."},
+        409: {"model": ErrorRespuesta, "description": "Relacion ya existente."},
+        422: {"model": ErrorRespuesta, "description": "Autorelacion no permitida."},
+    },
+)
 def crear_relacion(id_contacto: str, datos: RelacionCrear, request: Request) -> Any:
     usuario_id = usuario_actual(request)
     if id_contacto == datos.destino_id:
@@ -532,7 +490,12 @@ def crear_relacion(id_contacto: str, datos: RelacionCrear, request: Request) -> 
     )
 
 
-@router.delete("/{id_contacto}/relaciones")
+@router.delete(
+    "/{id_contacto}/relaciones",
+    summary="Eliminar relacion entre contactos",
+    description="Elimina una relacion identificada por `id_relacion`.",
+    responses={404: {"model": ErrorRespuesta, "description": "Relacion no encontrada."}},
+)
 def eliminar_relacion(
     id_contacto: str,
     request: Request,
@@ -555,7 +518,15 @@ def eliminar_relacion(
     return {"tipo": "ok", "mensaje": "Relacion eliminada."}
 
 
-@router.put("/{id_contacto}/foto")
+@router.put(
+    "/{id_contacto}/foto",
+    summary="Subir foto de contacto",
+    description="Valida, redimensiona (max. 512x512) y guarda una imagen PNG/JPEG/WEBP (max. 2 MB).",
+    responses={
+        404: {"model": ErrorRespuesta, "description": "Contacto no encontrado."},
+        422: {"model": ErrorRespuesta, "description": "Imagen invalida o supera 2 MB."},
+    },
+)
 async def subir_foto(
     id_contacto: str,
     request: Request,
@@ -608,7 +579,15 @@ async def subir_foto(
     return {"tipo": "ok", "datos": {"etag": digest}}
 
 
-@router.get("/{id_contacto}/foto")
+@router.get(
+    "/{id_contacto}/foto",
+    summary="Obtener foto de contacto",
+    description="Devuelve la imagen binaria del contacto con cabecera ETag.",
+    responses={
+        200: {"content": {"image/*": {}}, "description": "Imagen binaria del contacto."},
+        404: {"model": ErrorRespuesta, "description": "Foto no encontrada."},
+    },
+)
 def obtener_foto(id_contacto: str, request: Request) -> Response:
     usuario_id = usuario_actual(request)
     with conexion() as db:
@@ -640,7 +619,12 @@ def obtener_foto(id_contacto: str, request: Request) -> Response:
     )
 
 
-@router.delete("/{id_contacto}/foto")
+@router.delete(
+    "/{id_contacto}/foto",
+    summary="Eliminar foto de contacto",
+    description="Borra la foto almacenada del contacto.",
+    responses={404: {"model": ErrorRespuesta, "description": "Contacto no encontrado."}},
+)
 def eliminar_foto(id_contacto: str, request: Request) -> Any:
     usuario_id = usuario_actual(request)
     with conexion() as db:

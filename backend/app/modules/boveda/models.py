@@ -8,7 +8,6 @@ class Credencial:
     titulo: str | None
     nombre: str | None
     dominio: str | None
-    ip: str | None
     recurso: str
     usuario_acceso: str | None
     falta_titulo: bool

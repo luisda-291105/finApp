@@ -31,11 +31,11 @@ export default function CredencialCard({
   alEditar,
   alEliminar,
 }) {
-  const nombre = credencial.nombre || credencial.recurso || credencial.dominio || credencial.ip || "Recurso sin nombre";
+  const nombre = credencial.nombre || credencial.recurso || credencial.dominio || "Recurso sin nombre";
   const fuenteFavicon = encontrarFuenteFavicon(credencial);
   const [imagenRota, setImagenRota] = useState("");
   const mostrarImagen = Boolean(credencial.imagen && credencial.imagen !== imagenRota);
-  const referencias = [credencial.dominio, credencial.ip]
+  const referencias = [credencial.dominio]
     .filter((valor) => valor && valor !== nombre)
     .join(" · ");
 

@@ -27,7 +27,7 @@ export function guardarCredencial(datos, idCredencial, opciones = {}) {
   const consulta = opciones.confirmarDuplicado ? "?confirmarDuplicado=true" : "";
   if (idCredencial) {
     return actualizar(
-      `${getEndpoint("credencial.base")}/${encodeURIComponent(idCredencial)}${consulta}`,
+      `${getEndpoint("credencial.base")}/id/${encodeURIComponent(idCredencial)}${consulta}`,
       datos,
     );
   }
@@ -37,7 +37,7 @@ export function guardarCredencial(datos, idCredencial, opciones = {}) {
 /** @param {string} idCredencial */
 export function eliminarCredencial(idCredencial) {
   return eliminar(
-    `${getEndpoint("credencial.base")}/${encodeURIComponent(idCredencial)}`,
+    `${getEndpoint("credencial.base")}/id/${encodeURIComponent(idCredencial)}`,
   );
 }
 
@@ -49,6 +49,18 @@ export function revelarContrasena(idCredencial) {
   }
   return obtener(
     `${getEndpoint("credencial.base")}/${encodeURIComponent(id)}/contrasena`,
+    { cache: "no-store" },
+  );
+}
+
+/** @param {string} idCredencial */
+export function listarHistorialContrasenas(idCredencial) {
+  const id = String(idCredencial ?? "").trim();
+  if (!id || id === "undefined" || id === "null") {
+    return Promise.reject(new Error("La credencial no tiene un identificador válido."));
+  }
+  return obtener(
+    `${getEndpoint("credencial.base")}/${encodeURIComponent(id)}/historial`,
     { cache: "no-store" },
   );
 }

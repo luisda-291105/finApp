@@ -20,6 +20,8 @@ function extraerLista(respuesta) {
   if (!Array.isArray(datos)) return [];
   return datos.map((credencial) => ({
     ...credencial,
+    usuario: credencial?.usuario ?? credencial?.usuario_acceso ?? "",
+    imagen: credencial?.imagen ?? credencial?.imagen_url ?? "",
     idCredencial: String(
       credencial?.idCredencial || credencial?.id_credencial || "",
     ).trim(),

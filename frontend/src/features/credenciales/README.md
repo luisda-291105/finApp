@@ -7,7 +7,7 @@ contraseñas; el secreto solo se solicita desde la acción explícita de revelad
 
 ## Componentes
 
-- `pages/CredencialesPage`: listado y coordinación de búsqueda y diálogos; envía nombre, dominio e IP como campos separados y conserva lectura del recurso heredado.
+`pages/CredencialesPage`: listado y coordinaci?n de b?squeda y di?logos; env?a nombre y dominio como campos separados y conserva lectura del recurso heredado.
 - `components/cards/CredencialCard`: resumen de recurso y acciones, con secreto oculto.
 - `components/modals/CredencialFormularioModal`: alta y edición de campos.
 - `components/modals/ContrasenaModal`: consulta temporal del secreto.

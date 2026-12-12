@@ -8,12 +8,42 @@ class EsquemaEstricto(BaseModel):
 
 
 class ContactoCrear(EsquemaEstricto):
-    nombre: str = Field(min_length=1, max_length=100)
-    telefono: str | None = Field(default=None, max_length=32)
-    correo: EmailStr | None = Field(default=None, max_length=254)
-    notas: str | None = Field(default=None, max_length=500)
-    cargo: str | None = Field(default=None, max_length=150)
-    empresa: str | None = Field(default=None, max_length=150)
+    nombre: str = Field(
+        min_length=1,
+        max_length=100,
+        description="Nombre del contacto.",
+        examples=["Laura Gomez"],
+    )
+    telefono: str | None = Field(
+        default=None,
+        max_length=32,
+        description="Numero telefonico del contacto.",
+        examples=["+573001234567"],
+    )
+    correo: EmailStr | None = Field(
+        default=None,
+        max_length=254,
+        description="Correo electronico del contacto.",
+        examples=["laura@ejemplo.com"],
+    )
+    notas: str | None = Field(
+        default=None,
+        max_length=500,
+        description="Notas adicionales.",
+        examples=["Contacto de facturacion"],
+    )
+    cargo: str | None = Field(
+        default=None,
+        max_length=150,
+        description="Cargo o rol profesional.",
+        examples=["Contadora"],
+    )
+    empresa: str | None = Field(
+        default=None,
+        max_length=150,
+        description="Empresa u organizacion.",
+        examples=["Acme S.A."],
+    )
 
     @model_validator(mode="after")
     def no_vacio(self) -> ContactoCrear:
@@ -49,16 +79,6 @@ class ContactoActualizar(ContactoCrear):
 class FusionarContacto(EsquemaEstricto):
     destino_id: str = Field(min_length=1, max_length=36)
     confirmar: bool = False
-
-
-class EtiquetaCrear(EsquemaEstricto):
-    nombre: str = Field(min_length=2, max_length=40)
-    categoria: str = Field(min_length=1, max_length=30)
-
-
-class EtiquetaActualizar(EsquemaEstricto):
-    nombre: str | None = Field(default=None, min_length=2, max_length=40)
-    categoria: str | None = Field(default=None, min_length=1, max_length=30)
 
 
 class RelacionCrear(EsquemaEstricto):

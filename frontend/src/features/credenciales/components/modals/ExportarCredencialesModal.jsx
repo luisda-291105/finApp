@@ -81,7 +81,7 @@ export default function ExportarCredencialesModal({
               <option value="xlsx">Excel (.xlsx)</option>
             </select>
             <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-              El archivo incluirá {cantidad} credenciales (nombre, dominio, IP, recurso compatible, usuario y contraseña) en texto legible, sin imágenes ni el cifrado de la bóveda. Guárdalo en un lugar seguro y elimina la copia cuando termines.
+              El archivo incluirá {cantidad} credenciales con título, nombre, dominio, recurso, usuario, contraseña, descripción y URL de imagen. Los datos se guardan en texto legible, sin el cifrado de la bóveda. Guárdalo en un lugar seguro y elimina la copia cuando termines.
             </div>
           </>}
 

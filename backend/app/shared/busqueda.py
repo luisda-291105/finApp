@@ -1,7 +1,7 @@
-def escapar_contains(valor: str) -> str:
+def escapar_contains(valor: str, longitud_minima: int = 2) -> str:
     limpio = valor.strip()
-    if not 2 <= len(limpio) <= 100:
-        raise ValueError("El termino debe tener entre 2 y 100 caracteres.")
+    if not longitud_minima <= len(limpio) <= 100:
+        raise ValueError(f"El termino debe tener entre {longitud_minima} y 100 caracteres.")
     return limpio.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 

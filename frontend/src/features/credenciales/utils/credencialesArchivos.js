@@ -1,22 +1,24 @@
 /**
  * @uso        Lee plantillas CSV/XLSX y genera copias CSV/XLSX de credenciales
  * @funciones  leerArchivoCredenciales, descargarCredenciales
- * @datos      Convierte entre filas de archivo y { nombre, dominio, ip, recurso, usuario, contrasena }
+ * @datos      Convierte entre filas de archivo y los campos exportables de una credencial
  * @eventos    Ninguno
  * @estados    Ninguno
  * @usadoPor   ImportarCredencialesModal y ExportarCredencialesModal
  */
 
-const ENCABEZADOS = ["nombre", "dominio", "ip", "recurso", "usuario", "contrasena"];
+const ENCABEZADOS = ["titulo", "nombre", "dominio", "recurso", "usuario", "contrasena", "descripcion", "imagen"];
 const MAX_ARCHIVO_BYTES = 10 * 1024 * 1024;
 const MAX_FILAS = 500;
 const ALIAS = {
+  titulo: ["titulo", "title"],
   nombre: ["nombre", "name", "servicio", "sitio"],
   dominio: ["dominio", "domain", "dns", "host", "url", "website"],
-  ip: ["ip", "direccionip", "ipaddress", "address"],
   recurso: ["recurso", "resource"],
   usuario: ["usuario", "username", "loginusername", "loginuser", "user", "cuenta", "account"],
   contrasena: ["contrasena", "password", "loginpassword", "clave", "secret"],
+  descripcion: ["descripcion", "description", "nota", "note"],
+  imagen: ["imagen", "imagenurl", "image", "imageurl", "icono", "icon", "favicon"],
 };
 const TIPOS_ARCHIVO = [".csv", ".xlsx"];
 
@@ -102,9 +104,9 @@ function filasDeMatriz(matriz) {
       encabezados.findIndex((encabezado) => alias.includes(encabezado)),
     ]),
   );
-  if (![indices.nombre, indices.dominio, indices.ip, indices.recurso].some((indice) => indice !== -1)
+  if (![indices.titulo, indices.nombre, indices.dominio, indices.recurso].some((indice) => indice !== -1)
     || indices.usuario === -1 || indices.contrasena === -1) {
-    throw new Error("Incluye usuario y contrasena, y al menos una columna entre nombre, dominio, ip o recurso.");
+    throw new Error("Incluye usuario y contrasena, y al menos una columna entre titulo, nombre, dominio o recurso.");
   }
 
   const datos = matriz.slice(1).filter((fila) => fila.some((celda) => String(celda).trim() !== ""));
@@ -112,18 +114,20 @@ function filasDeMatriz(matriz) {
   return datos.map((fila, indice) => {
     const leer = (columna) => columna === -1 ? "" : desprotegerCampo(fila[columna]).trim();
     const dominio = leer(indices.dominio);
-    const ip = leer(indices.ip);
     const recurso = leer(indices.recurso);
+    const titulo = leer(indices.titulo);
     const nombreArchivo = leer(indices.nombre);
-    const nombre = nombreArchivo || (!dominio && !ip ? recurso : "");
+    const nombre = nombreArchivo || (!dominio && !titulo ? recurso : "");
     return {
       numeroFila: indice + 2,
+      titulo,
       nombre,
       dominio,
-      ip,
       recurso,
       usuario: leer(indices.usuario),
       contrasena: desprotegerCampo(fila[indices.contrasena]),
+      descripcion: leer(indices.descripcion),
+      imagen: leer(indices.imagen),
     };
   });
 }
@@ -174,12 +178,14 @@ function descargarBlob(blob, nombre) {
 
 function celdasDeExportacion(credenciales) {
   return [ENCABEZADOS, ...credenciales.map((credencial) => [
-    protegerFormula(credencial.nombre || (!credencial.dominio && !credencial.ip ? credencial.recurso : "")),
+    protegerFormula(credencial.titulo),
+    protegerFormula(credencial.nombre),
     protegerFormula(credencial.dominio),
-    protegerFormula(credencial.ip),
     protegerFormula(credencial.recurso),
     protegerFormula(credencial.usuario),
     protegerFormula(credencial.contrasena),
+    protegerFormula(credencial.descripcion),
+    protegerFormula(credencial.imagen ?? credencial.imagen_url),
   ])];
 }
 
@@ -194,7 +200,7 @@ async function descargarExcel(credenciales) {
   const XLSX = await import("xlsx");
   const libro = XLSX.utils.book_new();
   const hoja = XLSX.utils.aoa_to_sheet(celdasDeExportacion(credenciales));
-  hoja["!cols"] = [{ wch: 30 }, { wch: 32 }, { wch: 18 }, { wch: 32 }, { wch: 30 }, { wch: 38 }];
+  hoja["!cols"] = [{ wch: 24 }, { wch: 30 }, { wch: 32 }, { wch: 32 }, { wch: 30 }, { wch: 38 }, { wch: 40 }, { wch: 48 }];
   XLSX.utils.book_append_sheet(libro, hoja, "Credenciales");
   XLSX.writeFileXLSX(libro, nombreArchivo("xlsx"), { compression: true });
 }

@@ -1,5 +1,5 @@
 -- Ejecutar primero y solo en MySQL 3307.
--- Respaldo obligatorio: mysqldump finapp contacto credencial etiqueta_contacto ... 
+-- Respaldo obligatorio: mysqldump finapp contacto contacto_relacion credencial credencial_historial ...
 
 CREATE TABLE IF NOT EXISTS contacto (
     id_contacto VARCHAR(36) NOT NULL,
@@ -28,27 +28,6 @@ CREATE TABLE IF NOT EXISTS contacto (
     CONSTRAINT fk_contacto_usuario FOREIGN KEY (id_usuario) REFERENCES usuario(id_usuario)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
-CREATE TABLE IF NOT EXISTS etiqueta (
-    id_etiqueta VARCHAR(36) NOT NULL,
-    id_usuario VARCHAR(36) NOT NULL,
-    nombre VARCHAR(40) NOT NULL,
-    categoria VARCHAR(30) NOT NULL,
-    modulo VARCHAR(20) NOT NULL,
-    fecha_creacion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (id_etiqueta),
-    UNIQUE INDEX uq_etiqueta_usuario_nombre_modulo (id_usuario, nombre, modulo),
-    INDEX idx_etiqueta_usuario_modulo (id_usuario, modulo),
-    CONSTRAINT fk_etiqueta_usuario FOREIGN KEY (id_usuario) REFERENCES usuario(id_usuario)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
-CREATE TABLE IF NOT EXISTS contacto_etiqueta (
-    id_contacto VARCHAR(36) NOT NULL,
-    id_etiqueta VARCHAR(36) NOT NULL,
-    PRIMARY KEY (id_contacto, id_etiqueta),
-    CONSTRAINT fk_contacto_etiqueta_contacto FOREIGN KEY (id_contacto) REFERENCES contacto(id_contacto) ON DELETE CASCADE,
-    CONSTRAINT fk_contacto_etiqueta_etiqueta FOREIGN KEY (id_etiqueta) REFERENCES etiqueta(id_etiqueta) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
 CREATE TABLE IF NOT EXISTS contacto_relacion (
     id_relacion VARCHAR(36) NOT NULL,
     id_usuario VARCHAR(36) NOT NULL,
@@ -70,13 +49,11 @@ CREATE TABLE IF NOT EXISTS credencial (
     titulo VARCHAR(255) NULL,
     nombre VARCHAR(255) NULL,
     dominio VARCHAR(255) NULL,
-    ip VARCHAR(45) NULL,
     recurso VARCHAR(255) NOT NULL DEFAULT '',
     usuario_acceso VARCHAR(255) NULL,
+    descripcion VARCHAR(500) NULL,
     secreto_cifrado VARCHAR(4096) NOT NULL,
-    imagen_url VARCHAR(2048) NULL,
-    imagen_tipo VARCHAR(32) NULL,
-    imagen_data LONGBLOB NULL,
+    imagen_url MEDIUMTEXT NULL,
     falta_titulo BOOLEAN NOT NULL DEFAULT FALSE,
     falta_contrasena BOOLEAN NOT NULL DEFAULT FALSE,
     fecha_creacion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -89,10 +66,15 @@ CREATE TABLE IF NOT EXISTS credencial (
     CONSTRAINT fk_credencial_usuario FOREIGN KEY (id_usuario) REFERENCES usuario(id_usuario) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
-CREATE TABLE IF NOT EXISTS credencial_etiqueta (
+CREATE TABLE IF NOT EXISTS credencial_historial (
+    id_historial VARCHAR(36) NOT NULL,
     id_credencial VARCHAR(36) NOT NULL,
-    id_etiqueta VARCHAR(36) NOT NULL,
-    PRIMARY KEY (id_credencial, id_etiqueta),
-    CONSTRAINT fk_credencial_etiqueta_credencial FOREIGN KEY (id_credencial) REFERENCES credencial(id_credencial) ON DELETE CASCADE,
-    CONSTRAINT fk_credencial_etiqueta_etiqueta FOREIGN KEY (id_etiqueta) REFERENCES etiqueta(id_etiqueta) ON DELETE CASCADE
+    id_usuario VARCHAR(36) NOT NULL,
+    usuario_acceso VARCHAR(255) NOT NULL DEFAULT '',
+    contrasena VARCHAR(4096) NOT NULL,
+    fecha_guardado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id_historial),
+    INDEX idx_credencial_historial_usuario_fecha (id_usuario, id_credencial, fecha_guardado),
+    CONSTRAINT fk_credencial_historial_credencial FOREIGN KEY (id_credencial) REFERENCES credencial(id_credencial) ON DELETE CASCADE,
+    CONSTRAINT fk_credencial_historial_usuario FOREIGN KEY (id_usuario) REFERENCES usuario(id_usuario) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

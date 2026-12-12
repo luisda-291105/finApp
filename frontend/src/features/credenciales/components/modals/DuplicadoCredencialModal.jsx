@@ -22,7 +22,7 @@ function opcionesTrampa(refPanel) {
 
 function etiqueta(duplicado) {
   if (duplicado?.nombre) return duplicado.nombre;
-  return duplicado?.dominio || duplicado?.ip || "Credencial existente";
+  return duplicado?.dominio || "Credencial existente";
 }
 
 export default function DuplicadoCredencialModal({
@@ -88,7 +88,7 @@ export default function DuplicadoCredencialModal({
             </p>
             <ul className="mt-2 space-y-2" aria-label="Credenciales coincidentes">
               {coincidencias.map((coincidencia) => {
-                const referencias = [coincidencia.dominio, coincidencia.ip]
+                const referencias = [coincidencia.dominio]
                   .filter((valor) => valor && valor !== etiqueta(coincidencia))
                   .join(" · ");
                 return (
