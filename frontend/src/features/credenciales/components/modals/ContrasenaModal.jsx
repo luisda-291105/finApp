@@ -209,8 +209,8 @@ export default function ContrasenaModal({
                 </p>
               )}
             </header>
-            <div className="min-w-0 space-y-3 pt-1 sm:pt-8">
-              <div className="flex items-center gap-3 rounded-2xl bg-white px-5 py-4">
+            <div className="min-w-0 space-y-3 pt-12 sm:pt-8">
+              <div className="mx-auto flex w-full max-w-md items-center gap-3 rounded-2xl bg-white px-5 py-4">
                 <div className="min-w-0 flex-1">
                   <p className="text-sm text-slate-text">Nombre de usuario</p>
                   <p className="mt-1 break-all font-medium text-bg-dark">
@@ -234,7 +234,7 @@ export default function ContrasenaModal({
                   <Copy className="h-5 w-5" aria-hidden="true" />
                 </button>
               </div>
-              <div className="rounded-2xl bg-white px-5 py-4">
+              <div className="mx-auto w-full max-w-md rounded-2xl bg-white px-5 py-4">
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <p className="text-sm text-slate-text">Contraseña</p>
@@ -305,7 +305,31 @@ export default function ContrasenaModal({
               )}
             </div>
           </div>
-          <section className="mt-5 border-t border-border-line pt-4">
+          <section className="mt-5 border-t border-border-line pt-4"></section>
+          <footer className="mt-6 flex flex-col-reverse gap-3 sm:ml-auto sm:max-w-lg sm:flex-row sm:justify-end">
+            <button
+              type="button"
+              onClick={abrirSelectorCompartir}
+              disabled={cargando || Boolean(error)}
+              aria-label="Compartir credencial"
+              className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full border border-border-line bg-white px-5 text-sm font-semibold text-bg-dark hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Share2 className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={editar}
+              className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full border border-border-line bg-white px-5 text-sm font-semibold text-bg-dark hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+            >
+              <Pencil className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => alEliminar?.(credencial)}
+              className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full border border-border-line bg-white px-5 text-sm font-semibold text-red-700 hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
+            >
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+            </button>
             <button
               type="button"
               onClick={alternarHistorial}
@@ -365,34 +389,6 @@ export default function ContrasenaModal({
                 })}
               </div>
             )}
-          </section>
-          <footer className="mt-6 flex flex-col-reverse gap-3 sm:ml-auto sm:max-w-lg sm:flex-row sm:justify-end">
-            <button
-              type="button"
-              onClick={abrirSelectorCompartir}
-              disabled={cargando || Boolean(error)}
-              aria-label="Compartir credencial"
-              className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full border border-border-line bg-white px-5 text-sm font-semibold text-bg-dark hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Share2 className="h-4 w-4" aria-hidden="true" />
-              
-            </button>
-            <button
-              type="button"
-              onClick={editar}
-              className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full border border-border-line bg-white px-5 text-sm font-semibold text-bg-dark hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
-            >
-              <Pencil className="h-4 w-4" aria-hidden="true" />
-              Editar
-            </button>
-            <button
-              type="button"
-              onClick={() => alEliminar?.(credencial)}
-              className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full border border-border-line bg-white px-5 text-sm font-semibold text-red-700 hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
-            >
-              <Trash2 className="h-4 w-4" aria-hidden="true" />
-              Eliminar
-            </button>
           </footer>
           {selectorCompartirAbierto && (
             <section

@@ -348,7 +348,7 @@ export default function ModalContacto({
               </div>
             </section>
           )}
-          <div className="mt-5 grid grid-cols-[repeat(3,2.75rem)_minmax(0,1fr)] gap-2">
+          <footer className="mt-6 flex flex-col-reverse gap-3 sm:ml-auto sm:max-w-lg sm:flex-row sm:justify-end">
             <button
               type="button"
               aria-label="Editar contacto"
@@ -357,9 +357,9 @@ export default function ModalContacto({
                 setError("");
                 setModo("editar");
               }}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-primary p-0 text-sm font-semibold text-bg-cream transition-colors hover:bg-emerald-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+              className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full border border-border-line bg-white px-5 text-sm font-semibold text-bg-dark transition-colors hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
             >
-              <Pencil className="h-5 w-5" aria-hidden="true" />
+              <Pencil className="h-4 w-4" aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -369,9 +369,9 @@ export default function ModalContacto({
                 setError("");
                 setModo("eliminar");
               }}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-border-line/60 bg-white/5 p-0 text-sm font-medium transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+              className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full border border-border-line bg-white px-5 text-sm font-semibold text-red-700 transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
             >
-              <Trash2 className="h-5 w-5" aria-hidden="true" />
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -382,9 +382,9 @@ export default function ModalContacto({
                 setSelectorCompartirAbierto(true);
                 setModo("compartir");
               }}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-border-line/60 bg-white/5 p-0 text-sm font-medium transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+              className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full border border-border-line bg-white px-5 text-sm font-semibold text-bg-dark transition-colors hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
             >
-              <Share2 className="h-5 w-5" aria-hidden="true" />
+              <Share2 className="h-4 w-4" aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -407,12 +407,12 @@ export default function ModalContacto({
               }}
               aria-expanded={historialAbierto}
               aria-label={historialAbierto ? "Ocultar historial" : "Ver historial"}
-              className="inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-xl border border-border-line/60 bg-white/5 px-3 text-sm font-medium text-bg-dark transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-emerald-primary transition-colors hover:bg-emerald-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
             >
               <Clock3 className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="truncate">Historial</span>
             </button>
-          </div>
+          </footer>
           <div className="border-t border-border-line/40 pt-3">
             {historialAbierto && (
               <div className="mt-3 space-y-2">
