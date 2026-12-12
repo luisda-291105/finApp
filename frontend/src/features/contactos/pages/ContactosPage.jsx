@@ -1,10 +1,10 @@
-/**
+﻿/**
  * @uso        Listado de contactos del usuario activo
  * @funciones  ContactosPage()
  * @datos      Coordina filtros, consulta y modales de contactos
  * @eventos    Crear, abrir, editar y eliminar contactos
  * @estados    Filtros y registros seleccionados
- * @usadoPor   App.jsx mediante la API pública de features/contactos
+ * @usadoPor   App.jsx mediante la API pÃºblica de features/contactos
  */
 import { useMemo, useRef, useState } from "react";
 import { useGmail } from "../../../context/GmailContext";
@@ -14,6 +14,7 @@ import DetalleContactoModal from "../components/modals/DetalleContactoModal";
 import ImportarContactosGoogle from "../components/ImportarContactosGoogle";
 import BuscarContactosModal from "../components/BuscarContactosModal";
 import FiltrarContactosOrigenModal from "../components/FiltrarContactosOrigenModal";
+import ArchivosContactosModal from "../components/modals/ArchivosContactosModal";
 import ContactosToolbar from "../components/ContactosToolbar";
 import ContactosLista from "../components/ContactosLista";
 import {
@@ -26,7 +27,7 @@ const ordenAlfabetico = new Intl.Collator("es", {
   numeric: true,
 });
 
-/** Coordina el estado de la página y delega cada sección en su componente. */
+/** Coordina el estado de la pÃ¡gina y delega cada secciÃ³n en su componente. */
 export default function ContactosPage() {
   const {
     usuario,
@@ -42,6 +43,7 @@ export default function ContactosPage() {
   const [modalGoogleAbierto, setModalGoogleAbierto] = useState(false);
   const [modalBusquedaAbierto, setModalBusquedaAbierto] = useState(false);
   const [modalOrigenAbierto, setModalOrigenAbierto] = useState(false);
+  const [modalArchivos, setModalArchivos] = useState("");
   const [contactoSeleccionado, setContactoSeleccionado] = useState(null);
   const [busqueda, setBusqueda] = useState("");
   const [origenFiltro, setOrigenFiltro] = useState("TODOS");
@@ -111,7 +113,7 @@ export default function ContactosPage() {
     () => [
       {
         valor: "TODOS",
-        etiqueta: "Todos los orígenes",
+        etiqueta: "Todos los orÃ­genes",
         cantidad: contactos.length,
       },
       ...origenesDisponibles.map((origen) => ({
@@ -128,9 +130,11 @@ export default function ContactosPage() {
   );
 
   const guardarContacto = async (idContacto, cambios) => {
-    await guardarEnLista(idContacto, cambios);
+    const actualizado = await guardarEnLista(idContacto, cambios);
     setContactoSeleccionado((actual) =>
-      actual?.idContacto === idContacto ? { ...actual, ...cambios } : actual,
+      actual?.idContacto === idContacto
+        ? { ...actual, ...(actualizado || cambios) }
+        : actual,
     );
   };
 
@@ -154,6 +158,8 @@ export default function ContactosPage() {
         alBuscar={() => setModalBusquedaAbierto(true)}
         alFiltrarOrigen={() => setModalOrigenAbierto(true)}
         alActualizar={() => setModalGoogleAbierto(true)}
+        alImportarArchivo={() => setModalArchivos("importar")}
+        alExportarArchivo={() => setModalArchivos("exportar")}
         alCrear={() => setModalAbierto(true)}
         refs={{
           crear: disparadorCrearRef,
@@ -209,6 +215,13 @@ export default function ContactosPage() {
           setOrigenFiltro(origen);
           setModalOrigenAbierto(false);
         }}
+      />
+      <ArchivosContactosModal
+        modo={modalArchivos}
+        abierto={Boolean(modalArchivos)}
+        contactos={contactos}
+        alCerrar={() => setModalArchivos("")}
+        alImportar={cargarContactos}
       />
       <DetalleContactoModal
         contacto={contactoSeleccionado}

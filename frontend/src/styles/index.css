@@ -753,3 +753,89 @@ textarea::placeholder {
     animation: none;
   }
 }
+
+@keyframes slide-down {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-slide-down {
+  animation: slide-down 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-slide-down {
+    animation: none;
+  }
+}
+
+/* Tooltip para botones con solo icono */
+.group .tooltip {
+  @apply absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 text-xs font-medium text-white bg-bg-dark rounded opacity-0 transition-opacity whitespace-nowrap pointer-events-none;
+}
+
+.group:hover .tooltip,
+.group:focus-within .tooltip {
+  @apply opacity-100;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .group .tooltip {
+    @apply transition-none;
+  }
+}
+
+/* Apariencia compartida de los botones de la aplicación y modales: sin fondo, borde al 10% e icono/texto al 100%. */
+button:not(.sidebar-nav-item):not(.sidebar-logo-toggle):not(.bottom-nav-item):not(.chip-accion),
+[role="dialog"] button:not(.sidebar-nav-item):not(.chip-accion),
+[role="dialog"] [role="button"],
+[role="dialog"] input:is([type="button"], [type="submit"], [type="reset"]) {
+  background: transparent !important;
+  border: 1px solid rgb(0 0 0 / 10%) !important;
+  color: rgb(0 0 0 / 100%) !important;
+  opacity: 1 !important;
+}
+
+button:not(.sidebar-nav-item):not(.sidebar-logo-toggle):not(.bottom-nav-item):not(.chip-accion) *,
+button:not(.sidebar-nav-item):not(.sidebar-logo-toggle):not(.bottom-nav-item):not(.chip-accion) svg,
+[role="dialog"] button:not(.sidebar-nav-item):not(.chip-accion) *,
+[role="dialog"] button:not(.sidebar-nav-item):not(.chip-accion) svg,
+[role="dialog"] [role="button"] *,
+[role="dialog"] [role="button"] svg {
+  color: inherit !important;
+  opacity: 1 !important;
+}
+
+:root[data-tema="oscuro"] button:not(.sidebar-nav-item):not(.sidebar-logo-toggle):not(.bottom-nav-item):not(.chip-accion),
+:root[data-tema="oscuro"] [role="dialog"] button:not(.sidebar-nav-item):not(.chip-accion),
+:root[data-tema="oscuro"] [role="dialog"] [role="button"],
+:root[data-tema="oscuro"] [role="dialog"] input:is([type="button"], [type="submit"], [type="reset"]) {
+  border-color: rgb(255 255 255 / 10%) !important;
+  color: rgb(255 255 255 / 100%) !important;
+}
+
+:root[data-tema="oscuro"] .landing-theme button:not(.sidebar-nav-item):not(.sidebar-logo-toggle):not(.bottom-nav-item):not(.chip-accion),
+:root[data-tema="oscuro"] .landing-theme [role="dialog"] button:not(.sidebar-nav-item):not(.chip-accion),
+:root[data-tema="oscuro"] .landing-theme [role="dialog"] [role="button"],
+:root[data-tema="oscuro"] .landing-theme [role="dialog"] input:is([type="button"], [type="submit"], [type="reset"]) {
+  border-color: rgb(0 0 0 / 10%) !important;
+  color: rgb(0 0 0 / 100%) !important;
+}
+
+/* Hover en verde al 50% de opacidad para todos los botones. */
+button:hover:not(:disabled):not(.sidebar-logo-toggle):not(.chip-accion),
+[role="dialog"] button:hover:not(:disabled):not(.chip-accion),
+[role="dialog"] [role="button"]:hover,
+[role="dialog"] input:is([type="button"], [type="submit"], [type="reset"]):hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--color-emerald-primary) 50%, transparent) !important;
+}
+
+.theme-switch-thumb {
+  background-color: white !important;
+}

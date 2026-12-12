@@ -1,53 +1,59 @@
 import csv
 import io
+import re
 from typing import Any
 
 from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
 from app.modules.contactos.repository import obtener
+from app.shared.telefonos import lista_telefonos, serializar_telefonos
 
 
-def _normalizar_telefono(valor: str | None) -> str | None:
-    if not valor:
-        return None
-    digitos = "".join(ch for ch in valor if ch.isdigit())
-    return digitos or None
+def _claves_telefono(valor: str | list[str] | None) -> set[str]:
+    return {
+        "".join(caracter for caracter in telefono if caracter.isdigit())
+        for telefono in lista_telefonos(valor)
+    }
+
+
+def _claves_correo(valor: str | list[str] | None) -> set[str]:
+    partes = [str(item) for item in valor] if isinstance(valor, list) else re.split(r"[,;\n]+", str(valor or ""))
+    return {parte.strip().lower() for parte in partes if parte and parte.strip()}
 
 
 def coincidencias(usuario_id: str, db: Connection, datos: dict[str, Any]) -> list[dict[str, Any]]:
     nombre = (datos.get("nombre") or "").strip().lower()
-    telefono = _normalizar_telefono(datos.get("telefono"))
-    correo = (datos.get("correo") or "").strip().lower()
-    condiciones: list[str] = []
+    telefonos = lista_telefonos(datos.get("telefono"))
+    correos = sorted(_claves_correo(datos.get("correo")))
     params: dict[str, Any] = {"usuario_id": usuario_id}
-    if telefono:
-        condiciones.append("telefono_norm = :telefono")
-        params["telefono"] = telefono
-    if correo:
-        condiciones.append("LOWER(correo) = :correo")
-        params["correo"] = correo
+    condiciones_telefono = " OR ".join(
+        f"JSON_CONTAINS(telefono, JSON_QUOTE(:telefono_{i}), '$')" for i in range(len(telefonos))
+    ) or "1 = 0"
+    params.update({f"telefono_{i}": numero for i, numero in enumerate(telefonos)})
+    condiciones_correo = " OR ".join(
+        f"FIND_IN_SET(:correo_{i}, REPLACE(REPLACE(LOWER(COALESCE(correo, '')), ' ', ''), ';', ',')) > 0"
+        for i in range(len(correos))
+    ) or "1 = 0"
+    params.update({f"correo_{i}": correo for i, correo in enumerate(correos)})
     if nombre:
-        condiciones.append("LOWER(nombre) = :nombre")
         params["nombre"] = nombre
-    if not condiciones:
+    if not (telefonos or correos or nombre):
         return []
     filas = (
         db.execute(
             text(
                 "SELECT * FROM contacto WHERE id_usuario = :usuario_id "
-                "AND (:usar_telefono = 0 OR telefono_norm = :telefono) "
-                "AND (:usar_correo = 0 OR LOWER(correo) = :correo) "
+                f"AND (:usar_telefono = 0 OR ({condiciones_telefono})) "
+                f"AND (:usar_correo = 0 OR ({condiciones_correo})) "
                 "AND (:usar_nombre = 0 OR LOWER(nombre) = :nombre) "
                 "ORDER BY nombre, id_contacto"
             ),
             {
-                "usuario_id": usuario_id,
-                "usar_telefono": int(bool(telefono)),
-                "usar_correo": int(bool(correo)),
+                **params,
+                "usar_telefono": int(bool(telefonos)),
+                "usar_correo": int(bool(correos)),
                 "usar_nombre": int(bool(nombre)),
-                "telefono": telefono or "",
-                "correo": correo or "",
                 "nombre": nombre or "",
             },
         )
@@ -64,14 +70,11 @@ def clasificar(usuario_id: str, db: Connection, datos: dict[str, Any]) -> dict[s
     if not filas:
         return {"accion": "crear"}
     fila = filas[0]
-    telefono = _normalizar_telefono(datos.get("telefono"))
     mismo_nombre = (fila.get("nombre") or "").strip().lower() == (
         datos.get("nombre") or ""
     ).strip().lower()
-    mismo_telefono = bool(telefono and fila.get("telefono_norm") == telefono)
-    mismo_correo = bool(
-        datos.get("correo") and (fila.get("correo") or "").lower() == str(datos["correo"]).lower()
-    )
+    mismo_telefono = bool(_claves_telefono(datos.get("telefono")) & _claves_telefono(fila.get("telefono")))
+    mismo_correo = bool(_claves_correo(datos.get("correo")) & _claves_correo(fila.get("correo")))
     if mismo_telefono and mismo_nombre:
         return {"accion": "fusionar", "confianza": "alta", "id": fila["id_contacto"]}
     if mismo_telefono or mismo_correo:
@@ -85,10 +88,14 @@ def fusionar(
     existente = obtener(usuario_id, db, id_destino)
     if existente is None:
         raise LookupError
-    campos = ("nombre", "telefono", "correo", "nota", "cargo", "empresa")
+    existentes_telefono = lista_telefonos(existente.get("telefono"))
+    entrantes_telefono = lista_telefonos(datos.get("telefono"))
+    telefonos_combinados = list(dict.fromkeys([*existentes_telefono, *entrantes_telefono]))
     cambios: dict[str, Any] = {}
     conflictos: list[str] = []
-    for campo in campos:
+    if telefonos_combinados != existentes_telefono:
+        cambios["telefono"] = ", ".join(telefonos_combinados)
+    for campo in ("nombre", "correo", "nota", "cargo", "empresa"):
         nuevo = datos.get(campo)
         actual = existente.get(campo)
         if nuevo and not actual:
@@ -110,7 +117,7 @@ def fusionar(
             ),
             {
                 "nombre": cambios.get("nombre"),
-                "telefono": cambios.get("telefono"),
+                "telefono": serializar_telefonos(cambios.get("telefono")),
                 "correo": cambios.get("correo"),
                 "nota": cambios.get("nota"),
                 "cargo": cambios.get("cargo"),
@@ -118,16 +125,6 @@ def fusionar(
                 "id_contacto": id_destino,
                 "usuario_id": usuario_id,
             },
-        )
-    telefono = datos.get("telefono")
-    telefono_norm = _normalizar_telefono(telefono)
-    if telefono_norm:
-        db.execute(
-            text(
-                "UPDATE contacto SET telefono_norm = :telefono_norm "
-                "WHERE id_contacto = :id_contacto AND id_usuario = :usuario_id"
-            ),
-            {"telefono_norm": telefono_norm, "id_contacto": id_destino, "usuario_id": usuario_id},
         )
     actualizado = obtener(usuario_id, db, id_destino)
     return {"fusionado": True, "id": id_destino, "conflictos": conflictos, "datos": actualizado}

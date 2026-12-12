@@ -168,7 +168,7 @@ describe("BottomNav", () => {
     expect(nav).toHaveClass("bg-bg-dark/80");
     expect(nav).toHaveClass("glass-surface");
     expect(nav).toHaveClass("border-t");
-    expect(nav).toHaveClass("border-border-line/20");
+    expect(nav).toHaveClass("border-border-line/10");
   });
 
   it("items tienen estructura correcta (flex-col, gap-1, px-2, py-2, min-w-0)", () => {

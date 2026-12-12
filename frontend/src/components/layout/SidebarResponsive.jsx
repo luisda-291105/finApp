@@ -34,7 +34,7 @@ export default function SidebarResponsive({
       className={clsx(
         "fixed left-0 top-0 h-screen z-[1100] transition-all duration-300",
         temaClaro
-          ? "bg-bg-cream/95 glass-surface border-r border-border-line/70 shadow-lg"
+          ? "bg-bg-cream/95 glass-surface shadow-lg border-r border-border-line/40"
           : "bg-bg-dark/80 glass-surface border-r border-border-line/20",
         "flex flex-col overflow-hidden",
         colapsada ? "w-[72px]" : "w-64",
@@ -46,20 +46,19 @@ export default function SidebarResponsive({
       {/* Área del logo / toggle colapso */}
       <div
         className={clsx(
-          "flex items-center px-3 py-4 border-b min-h-[64px] overflow-hidden",
-          temaClaro ? "border-border-line/70" : "border-border-line/20",
+          "flex items-center px-3 py-4 min-h-[64px] overflow-hidden",
         )}
       >
         <button
           type="button"
           onClick={alToggleColapso}
           className={clsx(
-            "flex items-center w-full min-w-0 rounded-lg transition-colors",
-            "hover:bg-emerald-primary/10 focus-visible:outline-none",
+            "sidebar-logo-toggle flex items-center w-full min-w-0 rounded-lg bg-transparent transition-colors",
+            "hover:bg-transparent focus-visible:outline-none",
             "focus-visible:ring-2 focus-visible:ring-mint-accent/50 focus-visible:ring-offset-2",
             temaClaro
-              ? "focus-visible:ring-offset-bg-cream"
-              : "focus-visible:ring-offset-bg-dark",
+              ? "text-bg-dark focus-visible:ring-offset-bg-cream"
+              : "text-white focus-visible:ring-offset-bg-dark",
             colapsada ? "justify-center" : "justify-start gap-2",
           )}
           aria-expanded={!colapsada}

@@ -6,16 +6,47 @@ class EsquemaProhibido(BaseModel):
 
 
 class LoginSchema(EsquemaProhibido):
-    identificador: str = Field(min_length=1, max_length=254)
-    contrasena: str = Field(min_length=1, max_length=128)
+    identificador: str = Field(
+        min_length=1,
+        max_length=254,
+        description="Nombre de usuario, identificacion, correo o telefono.",
+        examples=["ana@ejemplo.com"],
+    )
+    contrasena: str = Field(
+        min_length=1,
+        max_length=128,
+        description="Contrasena de acceso.",
+        examples=["ClaveSegura123"],
+    )
 
 
 class RegistroSchema(EsquemaProhibido):
-    identificacion: str = Field(min_length=6, max_length=50)
-    nombre: str = Field(min_length=3, max_length=50)
-    correo: EmailStr
-    telefono: str
-    contrasena: str = Field(min_length=8, max_length=128)
+    identificacion: str = Field(
+        min_length=6,
+        max_length=50,
+        description="Numero de identificacion (6 a 12 digitos tras normalizar).",
+        examples=["1020304050"],
+    )
+    nombre: str = Field(
+        min_length=3,
+        max_length=50,
+        description="Nombre completo del usuario.",
+        examples=["Ana Perez"],
+    )
+    correo: EmailStr = Field(
+        description="Correo electronico valido.",
+        examples=["ana@ejemplo.com"],
+    )
+    telefono: str = Field(
+        description="Telefono internacional con prefijo '+' y 7 a 15 digitos.",
+        examples=["+573001234567"],
+    )
+    contrasena: str = Field(
+        min_length=8,
+        max_length=128,
+        description="Contrasena de al menos 8 caracteres.",
+        examples=["ClaveSegura123"],
+    )
 
     @field_validator("identificacion")
     @classmethod

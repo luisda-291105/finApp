@@ -77,11 +77,13 @@ export default function DashboardDrawer({
   const paginaActual =
     [
       ["/dashboard", "Inicio"],
-      ["/dashboard/tarjetas", "Tarjetas"],
       ["/dashboard/grupos", "Grupos"],
       ["/dashboard/contactos", "Contactos"],
       ["/dashboard/correos", "Correos"],
-      ["/dashboard/contabilidad", "Contabilidad"],
+      ["/dashboard/billetera", "Billetera"],
+      ["/dashboard/contabilidad", "Personal"],
+      ["/dashboard/tarjetas", "Tarjetas"],
+      ["/dashboard/suscripciones", "Suscripciones"],
       ["/dashboard/almacenamiento", "Almacenamiento"],
       ["/dashboard/contrasenas", "Contraseñas"],
     ].find(([ruta]) =>

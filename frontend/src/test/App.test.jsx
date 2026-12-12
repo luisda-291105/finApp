@@ -215,7 +215,7 @@ describe("rutas de la aplicación", () => {
     expect(
       await screen.findByRole(
         "heading",
-        { name: "Contabilidad", level: 1 },
+        { name: "Personal", level: 1 },
         ESPERA_CARGA,
       ),
     ).toBeDefined();

@@ -12,18 +12,18 @@ import { clsx } from "clsx";
 import {
   Home,
   CreditCard,
-  Contact,
   Wallet,
+  Contact,
   MoreHorizontal,
 } from "lucide-react";
 
 const itemsBase = [
   { ruta: "/dashboard", etiqueta: "Inicio", icono: Home },
-  { ruta: "/dashboard/contabilidad", etiqueta: "Contabilidad", icono: Wallet },
   { ruta: "/dashboard/tarjetas", etiqueta: "Tarjetas", icono: CreditCard },
+  { ruta: "/dashboard/contabilidad", etiqueta: "Contabilidad", icono: Wallet },
 ];
 
-/** Enlace de contabilidad mostrado como 4.º ítem entre 470px y 750px */
+/** Enlace de contactos mostrado como 4.º ítem entre 470px y 750px */
 const itemSidebarExtra = {
   ruta: "/dashboard/contactos",
   etiqueta: "Contactos",
@@ -101,7 +101,7 @@ export default function BottomNav({
     <nav
       ref={navRef}
       className={clsx(
-        "fixed bottom-0 left-0 right-0 z-[2100] bg-bg-dark/80 glass-surface border-t border-border-line/20 safe-bottom grid",
+        "fixed bottom-0 left-0 right-0 z-[2100] border-t border-border-line/10 bg-bg-dark/80 glass-surface safe-bottom grid",
         mostrarExtra ? "grid-cols-5" : "grid-cols-4",
       )}
       role="navigation"
@@ -128,7 +128,7 @@ export default function BottomNav({
               alNavegar(ruta);
             }}
             className={clsx(
-              "flex flex-col items-center gap-1 px-2 py-2 min-w-0 relative",
+              "bottom-nav-item appearance-none border-0 flex flex-col items-center gap-1 px-2 py-2 min-w-0 relative",
               esPaginaActual
                 ? "text-mint-accent"
                 : "text-bg-cream hover:text-mint-accent",
@@ -158,7 +158,7 @@ export default function BottomNav({
         ref={menuTriggerRef}
         onClick={menuAbierto ? (alCerrarMenu ?? alAbrirMenu) : alAbrirMenu}
         className={clsx(
-          "flex flex-col items-center gap-1 px-2 py-2 min-w-0 relative",
+          "bottom-nav-item appearance-none border-0 flex flex-col items-center gap-1 px-2 py-2 min-w-0 relative",
           "text-bg-cream hover:text-mint-accent",
         )}
         aria-label={menuAbierto ? "Cerrar menú" : "Abrir menú"}

@@ -15,7 +15,6 @@ def contiene_sql(columna: str, parametro: str) -> str:
     permitidas = {
         "nombre",
         "telefono",
-        "telefono_norm",
         "correo",
         "nota",
         "cargo",

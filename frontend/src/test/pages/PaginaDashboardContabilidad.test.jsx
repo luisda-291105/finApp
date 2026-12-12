@@ -135,7 +135,7 @@ describe("PaginaDashboardContabilidad", () => {
   it("carga bolsillos y consulta los movimientos del usuario en la sección contable", async () => {
     renderPagina();
     expect(
-      await screen.findByRole("heading", { name: "Contabilidad" }),
+      await screen.findByRole("heading", { name: "Personal" }),
     ).toBeInTheDocument();
     expect(await screen.findByText("Gastos diarios")).toBeInTheDocument();
     expect(listarBolsillos).toHaveBeenCalled();
@@ -561,7 +561,7 @@ describe("PaginaDashboardContabilidad", () => {
       const usuario = userEvent.setup();
       renderPagina();
       await usuario.click(
-        await screen.findByRole("button", { name: /Por revisar/ }),
+        await screen.findByRole("button", { name: /movimientos por revisar/i }),
       );
       const bandeja = await screen.findByRole("dialog", {
         name: "Movimientos por revisar",
@@ -646,7 +646,7 @@ describe("PaginaDashboardContabilidad", () => {
       const usuario = userEvent.setup();
       renderPagina();
       await usuario.click(
-        await screen.findByRole("button", { name: /Por revisar/ }),
+        await screen.findByRole("button", { name: /movimientos por revisar/i }),
       );
       const bandeja = await screen.findByRole("dialog", {
         name: "Movimientos por revisar",

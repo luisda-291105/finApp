@@ -65,10 +65,9 @@ export default function TarjetasPage() {
           type="button"
           onClick={() => setModalAbierto(true)}
           aria-label="Agregar nueva tarjeta"
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-primary px-4 py-2.5 text-sm font-medium text-bg-cream shadow-md transition-all hover:scale-[1.02] hover:bg-emerald-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-accent"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-emerald-primary px-4 py-2.5 text-sm font-medium text-bg-cream shadow-md transition-all hover:scale-[1.02] hover:bg-emerald-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-accent"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
-          <span>Nueva tarjeta</span>
         </button>
       </div>
       <AvisoEnDesarrollo />

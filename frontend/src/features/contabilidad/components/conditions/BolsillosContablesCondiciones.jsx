@@ -41,11 +41,10 @@ export default function BolsillosContablesCondiciones({
           ref={disparadorBolsilloRef}
           type="button"
           onClick={alAbrirBolsillo}
-          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-emerald-primary px-4 py-2.5 text-sm font-semibold text-emerald-primary transition-colors hover:bg-emerald-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+          aria-label="Nuevo bolsillo"
+          className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-emerald-primary px-4 py-2.5 text-sm font-semibold text-emerald-primary transition-colors hover:bg-emerald-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
-          <span className="sm:hidden">Bolsillo</span>
-          <span className="hidden sm:inline">Nuevo bolsillo</span>
         </button>
       </div>
       <AlertaGlobal

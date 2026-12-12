@@ -283,12 +283,31 @@ async function leerRespuesta(respuesta, url, metodo) {
   }
 
   const datos = await obtenerJson(respuesta);
+  const rutaContacto = /(^|\/)contacto(?:\/|$)/.test(rutaNormalizada);
+  const detallesValidacion = Array.isArray(datos?.detail) ? datos.detail : [];
+  const camposInvalidos = detallesValidacion
+    .map((detalle) => Array.isArray(detalle?.loc) ? detalle.loc.at(-1) : "")
+    .filter(Boolean);
+  let mensajeValidacion = "";
+  if (respuesta.status === 422) {
+    if (rutaContacto && camposInvalidos.includes("telefono")) {
+      mensajeValidacion = "Revisa los números de teléfono. Los colombianos deben tener 10 dígitos; para otros países incluye el indicativo internacional.";
+    } else if (rutaContacto && camposInvalidos.includes("correo")) {
+      mensajeValidacion = "Revisa los correos electrónicos y corrige las direcciones que no tengan un formato válido.";
+    } else if (rutaContacto && camposInvalidos.includes("nombre")) {
+      mensajeValidacion = "Escribe un nombre válido para el contacto.";
+    } else if (rutaContacto) {
+      mensajeValidacion = "No se pudieron guardar los datos del contacto. Revisa la información e inténtalo de nuevo.";
+    } else {
+      mensajeValidacion = "Algunos datos no tienen un formato válido. Revísalos e inténtalo de nuevo.";
+    }
+  }
   const conflictoDuplicadoCredencial =
     metodo === "POST" &&
     rutaNormalizada === "/credencial" &&
     respuesta.status === 409 &&
     ["DUPLICADO_EXACTO", "CASI_DUPLICADO"].includes(datos?.codigo);
-  if (!consultaSesionSinSesion && !solicitudAutenticacion && !conflictoDuplicadoCredencial) {
+  if (respuesta.status !== 422 && !consultaSesionSinSesion && !solicitudAutenticacion && !conflictoDuplicadoCredencial) {
     console.error("[HTTP][ERROR]", {
       url,
       metodo,
@@ -298,13 +317,14 @@ async function leerRespuesta(respuesta, url, metodo) {
     });
   }
 
-  const mensaje =
+  const mensaje = mensajeValidacion || (
     datos && typeof datos === "object"
       ? datos.mensaje ||
         datos.message ||
         datos.error ||
         `Error HTTP ${respuesta.status}`
-      : datos || `Error HTTP ${respuesta.status}`;
+      : datos || `Error HTTP ${respuesta.status}`
+  );
 
   const error = new Error(mensaje);
   error.status = respuesta.status;

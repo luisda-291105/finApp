@@ -71,6 +71,11 @@ const PaginaDashboardCredenciales = lazy(() =>
     default: CredencialesPage,
   })),
 );
+const PaginaDashboardNegocio = lazy(() =>
+  import("./features/negocio").then(({ NegocioPage }) => ({
+    default: NegocioPage,
+  })),
+);
 
 /**
  * CargandoRuta
@@ -189,6 +194,10 @@ export default function App() {
                 <Route
                   path="/dashboard/contrasenas"
                   element={<PaginaDashboardCredenciales />}
+                />
+                <Route
+                  path="/dashboard/negocio"
+                  element={<PaginaDashboardNegocio />}
                 />
                 <Route
                   path="/dashboard/*"

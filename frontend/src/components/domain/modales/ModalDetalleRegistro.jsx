@@ -25,6 +25,8 @@ export default function ModalDetalleRegistro({
   ancho = "max-w-2xl",
   etiquetaCerrar,
   icono: Icono,
+  mostrarTitulo = true,
+  mostrarBotonCerrar = true,
 }) {
   const panelRef = useRef(null);
   const idTitulo = useId();
@@ -65,9 +67,15 @@ export default function ModalDetalleRegistro({
             className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-border-line/60 sm:hidden"
             aria-hidden="true"
           />
-          <header className="mb-5 flex items-start justify-between gap-4 border-b border-border-line/30 pb-4">
+          <header
+            className={`flex items-start justify-between gap-4 ${
+              mostrarTitulo
+                ? "mb-5 border-b border-border-line/30 pb-4"
+                : "mb-2"
+            }`}
+          >
             <div className="flex min-w-0 items-center gap-3">
-              {Icono && (
+              {Icono && mostrarTitulo && (
                 <span
                   aria-hidden="true"
                   className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-primary/10 text-emerald-primary"
@@ -75,14 +83,23 @@ export default function ModalDetalleRegistro({
                   <Icono className="h-5 w-5" />
                 </span>
               )}
-              <h2 id={idTitulo} className="font-display text-xl font-semibold">
+              <h2
+                id={idTitulo}
+                className={
+                  mostrarTitulo
+                    ? "font-display text-xl font-semibold"
+                    : "sr-only"
+                }
+              >
                 {titulo}
               </h2>
             </div>
-            <BotonCerrar
-              ariaLabel={etiquetaCerrar || `Cerrar ${titulo}`}
-              alCerrar={alCerrar}
-            />
+            {mostrarBotonCerrar && (
+              <BotonCerrar
+                ariaLabel={etiquetaCerrar || `Cerrar ${titulo}`}
+                alCerrar={alCerrar}
+              />
+            )}
           </header>
           {children}
         </section>

@@ -6,6 +6,9 @@
  * @estados    Controlados por el modal padre
  * @usadoPor   CrearContactoModal
  */
+import TelefonosInput from "./TelefonosInput";
+import CorreosInput from "./CorreosInput";
+
 /** Renderiza los campos controlados del contacto. */
 export default function ContactoForm({ valores, alCambiar, deshabilitado }) {
   return (
@@ -18,7 +21,7 @@ export default function ContactoForm({ valores, alCambiar, deshabilitado }) {
         <input
           id="registro-contacto-nombre"
           required
-          maxLength={255}
+          maxLength={100}
           value={valores.nombre}
           placeholder="Ej. Laura Gómez"
           onChange={(evento) => alCambiar("nombre", evento.target.value)}
@@ -26,38 +29,24 @@ export default function ContactoForm({ valores, alCambiar, deshabilitado }) {
           className="w-full min-w-0 rounded-xl border border-border-line bg-bg-cream px-3 py-2 outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary disabled:opacity-50"
         />
       </label>
-      <label
-        className="flex flex-col gap-1.5 text-sm font-medium"
-        htmlFor="registro-contacto-telefono"
-      >
-        Teléfono
-        <input
+      <div className="flex flex-col gap-1.5 text-sm font-medium">
+        <label htmlFor="registro-contacto-telefono">Teléfono</label>
+        <TelefonosInput
           id="registro-contacto-telefono"
-          type="tel"
-          maxLength={64}
-          value={valores.telefono}
-          placeholder="Ej. 300 123 4567"
-          onChange={(evento) => alCambiar("telefono", evento.target.value)}
-          disabled={deshabilitado}
-          className="w-full min-w-0 rounded-xl border border-border-line bg-bg-cream px-3 py-2 outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary disabled:opacity-50"
+          valor={valores.telefono}
+          alCambiar={(nuevoValor) => alCambiar("telefono", nuevoValor)}
+          deshabilitado={deshabilitado}
         />
-      </label>
-      <label
-        className="flex flex-col gap-1.5 text-sm font-medium"
-        htmlFor="registro-contacto-correo"
-      >
-        Correo electrónico
-        <input
+      </div>
+      <div className="flex flex-col gap-1.5 text-sm font-medium">
+        <label htmlFor="registro-contacto-correo">Correo electrónico</label>
+        <CorreosInput
           id="registro-contacto-correo"
-          type="email"
-          maxLength={254}
-          value={valores.correo || ""}
-          placeholder="Ej. contacto@correo.com"
-          onChange={(evento) => alCambiar("correo", evento.target.value)}
-          disabled={deshabilitado}
-          className="w-full min-w-0 rounded-xl border border-border-line bg-bg-cream px-3 py-2 outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary disabled:opacity-50"
+          valor={valores.correo || ""}
+          alCambiar={(nuevoValor) => alCambiar("correo", nuevoValor)}
+          deshabilitado={deshabilitado}
         />
-      </label>
+      </div>
       <label
         className="flex flex-col gap-1.5 text-sm font-medium"
         htmlFor="registro-contacto-cargo"
@@ -93,13 +82,26 @@ export default function ContactoForm({ valores, alCambiar, deshabilitado }) {
         htmlFor="registro-contacto-notas"
       >
         Notas
-        <input
+        <textarea
           id="registro-contacto-notas"
-          type="text"
-          maxLength={255}
+          maxLength={500}
+          rows={3}
           value={valores.notas}
           placeholder="Añade notas sobre este contacto"
           onChange={(evento) => alCambiar("notas", evento.target.value)}
+          disabled={deshabilitado}
+          className="w-full min-w-0 resize-y rounded-xl border border-border-line bg-bg-cream px-3 py-2 outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary disabled:opacity-50"
+        />
+      </label>
+      <label className="flex flex-col gap-1.5 text-sm font-medium" htmlFor="registro-contacto-foto-url">
+        Imagen desde URL
+        <input
+          id="registro-contacto-foto-url"
+          type="url"
+          maxLength={2048}
+          value={valores.foto_url || ""}
+          placeholder="https://ejemplo.com/foto.jpg"
+          onChange={(evento) => alCambiar("foto_url", evento.target.value)}
           disabled={deshabilitado}
           className="w-full min-w-0 rounded-xl border border-border-line bg-bg-cream px-3 py-2 outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary disabled:opacity-50"
         />

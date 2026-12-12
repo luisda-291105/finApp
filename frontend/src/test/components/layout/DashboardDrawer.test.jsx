@@ -330,7 +330,7 @@ describe("DashboardDrawer", () => {
       document.body.removeChild(externo);
     });
 
-    it("elementos enfocables: la «X» + 9 enlaces + el avatar del menú (11), en orden", () => {
+    it("elementos enfocables: la «X» + 10 enlaces + botón Billetera + avatar (13), en orden", () => {
       renderDrawer({ abierto: true });
 
       const panel = obtenerPanel();
@@ -339,28 +339,34 @@ describe("DashboardDrawer", () => {
       );
 
       // Orden de tabulación: el cromo superior (la «X») precede al contenido del menú.
-      expect(focusables.length).toBe(11);
+      // El submenú Billetera está colapsado por defecto, así que sus enlaces están en el DOM
+      // pero ocultos (display:none). El orden DOM real es:
+      // X, Inicio, Grupos, Contactos, Correos, Billetera(btn), Contabilidad, Tarjetas, Negocio, Suscripciones, Almacenamiento, Contraseñas, Avatar = 13
+      expect(focusables.length).toBe(13);
       expect(focusables[0].getAttribute("aria-label")).toBe("Cerrar menú");
       expect(focusables[1].tagName).toBe("A"); // Inicio
-      expect(focusables[2].tagName).toBe("A"); // Tarjetas
-      expect(focusables[3].getAttribute("href")).toBe("/dashboard/grupos");
-      expect(focusables[4].getAttribute("href")).toBe("/dashboard/contactos");
-      expect(focusables[5].getAttribute("href")).toBe("/dashboard/correos");
+      expect(focusables[2].getAttribute("href")).toBe("/dashboard/grupos");
+      expect(focusables[3].getAttribute("href")).toBe("/dashboard/contactos");
+      expect(focusables[4].getAttribute("href")).toBe("/dashboard/correos");
+      expect(focusables[5].tagName).toBe("BUTTON"); // Botón Billetera (toggle submenú)
+      // Submenú enlaces (ocultos pero en DOM)
       expect(focusables[6].getAttribute("href")).toBe(
         "/dashboard/contabilidad",
       );
-      expect(focusables[7].getAttribute("href")).toBe(
+      expect(focusables[7].getAttribute("href")).toBe("/dashboard/tarjetas");
+      expect(focusables[8].getAttribute("href")).toBe("/dashboard/negocio");
+      expect(focusables[9].getAttribute("href")).toBe(
         "/dashboard/suscripciones",
       );
-      expect(focusables[8].getAttribute("href")).toBe(
+      expect(focusables[10].getAttribute("href")).toBe(
         "/dashboard/almacenamiento",
       );
-      expect(focusables[9].getAttribute("href")).toBe("/dashboard/contrasenas");
-      expect(focusables[10].tagName).toBe("BUTTON"); // Avatar
-      expect(focusables[10].getAttribute("aria-label")).toContain("Cuenta de");
+      expect(focusables[11].getAttribute("href")).toBe("/dashboard/contrasenas");
+      expect(focusables[12].tagName).toBe("BUTTON"); // Avatar
+      expect(focusables[12].getAttribute("aria-label")).toContain("Cuenta de");
     });
 
-    it("ancla el avatar al fondo del menú, tras los nueve enlaces, dentro del nav", () => {
+    it("ancla el avatar al fondo del menú, tras los diez enlaces, dentro del nav", () => {
       renderDrawer({ abierto: true });
 
       const panel = obtenerPanel();
@@ -370,7 +376,7 @@ describe("DashboardDrawer", () => {
       const links = [...nav.querySelectorAll("a[href]")];
       const avatar = nav.querySelector("button[aria-label^='Cuenta de']");
 
-      expect(links).toHaveLength(9);
+      expect(links).toHaveLength(10);
       expect(nav.lastElementChild).toBe(avatar);
       expect(avatar).toBeTruthy();
       expect(avatar.className).toMatch(/\bmt-auto\b/);
@@ -504,7 +510,7 @@ describe("DashboardDrawer", () => {
 
       // Verificar los enlaces (NavLink renderiza <a> con href).
       const links = panel.querySelectorAll("a[href]");
-      expect(links.length).toBe(9);
+      expect(links.length).toBe(10);
 
       // Verificar avatar button
       const avatarButton = panel.querySelector(

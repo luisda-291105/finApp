@@ -85,7 +85,7 @@ export default function ContrasenaModal({
       if (!navigator.clipboard?.writeText)
         throw new Error("Clipboard no disponible");
       await navigator.clipboard.writeText(valor);
-      setAvisoCopia(`${campo} copiado al portapapeles.`);
+      setAvisoCopia(`${campo} ${campo === "Contraseña" ? "copiada" : "copiado"} al portapapeles.`);
     } catch {
       setAvisoCopia(`No se pudo copiar ${campo.toLowerCase()}.`);
     }
@@ -375,7 +375,7 @@ export default function ContrasenaModal({
               className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full border border-border-line bg-white px-5 text-sm font-semibold text-bg-dark hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Share2 className="h-4 w-4" aria-hidden="true" />
-              Compartir
+              
             </button>
             <button
               type="button"

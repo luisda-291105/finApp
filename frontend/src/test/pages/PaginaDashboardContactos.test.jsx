@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ContactosPage } from "../../features/contactos";
 import {
   obtenerContactosPorUsuario,
+  obtenerContactos,
   crearContacto,
 } from "../../features/contactos/services/contactosService";
 
@@ -13,6 +14,7 @@ vi.mock("../../context/UsuarioActivoContext", () => ({
 
 vi.mock("../../features/contactos/services/contactosService", () => ({
   obtenerContactosPorUsuario: vi.fn(),
+  obtenerContactos: vi.fn().mockResolvedValue([]),
   crearContacto: vi.fn(),
 }));
 
@@ -88,7 +90,7 @@ describe("PaginaDashboardContactos", () => {
     expect(crearContacto).toHaveBeenCalledWith(
       expect.objectContaining({
         nombre: "Laura Gómez",
-        telefono: "3001234567",
+        telefono: "+57 300 123 4567",
         notas: "Gastos compartidos",
       }),
     );

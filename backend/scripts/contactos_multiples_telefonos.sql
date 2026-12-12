@@ -1,0 +1,4 @@
+-- La migración de teléfonos ahora se ejecuta en inicializar_esquema().
+-- Convierte los valores existentes a arreglos JSON normalizados en `contacto.telefono`,
+-- elimina los índices antiguos y retira `contacto.telefono_norm` sin descartar
+-- valores históricos que no se puedan validar. Reinicie el backend para aplicarla.

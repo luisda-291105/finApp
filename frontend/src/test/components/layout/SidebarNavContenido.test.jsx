@@ -6,7 +6,7 @@
  * @estados    Sin estado propio (stateless)
  * @usadoPor   Vitest
  */
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
@@ -53,21 +53,28 @@ const renderSidebarNavContenido = (
     ...props,
   };
 
-  return render(
+  const result = render(
     <MemoryRouter initialEntries={initialEntries}>
       <SidebarNavContenido {...defaultProps} />
     </MemoryRouter>,
   );
+  if (!props.colapsada) {
+    const botonBilletera = screen.getByRole("button", { name: /Billetera/i });
+    if (botonBilletera.getAttribute("aria-expanded") !== "true") {
+      fireEvent.click(botonBilletera);
+    }
+  }
+  return result;
 };
 
 describe("SidebarNavContenido", () => {
   describe("renderizado de enlaces de navegación", () => {
-    it("renderiza 9 NavLink con href e iconos correctos", () => {
+    it("renderiza 10 NavLink con href e iconos correctos", () => {
       renderSidebarNavContenido();
 
-      // Verificar los nueve enlaces de la navegación lateral.
+      // Verificar los diez enlaces de la navegación lateral (7 principales + 3 submenú Billetera).
       const links = screen.getAllByRole("link");
-      expect(links).toHaveLength(9);
+      expect(links).toHaveLength(10);
 
       // Verificar cada enlace con su ruta, icono y etiqueta
       const inicioLink = screen.getByRole("link", { name: /Inicio/i });
@@ -91,7 +98,7 @@ describe("SidebarNavContenido", () => {
       expect(correosLink.querySelector("svg")).toBeTruthy();
 
       const contabilidadLink = screen.getByRole("link", {
-        name: /Contabilidad/i,
+        name: /Personal/i,
       });
       expect(contabilidadLink.getAttribute("href")).toBe(
         "/dashboard/contabilidad",
@@ -115,19 +122,58 @@ describe("SidebarNavContenido", () => {
       expect(
         almacenamientoLink.querySelector("svg.lucide-hard-drive"),
       ).toBeTruthy();
+
+      const negocioLink = screen.getByRole("link", { name: /Negocio/i });
+      expect(negocioLink.getAttribute("href")).toBe("/dashboard/negocio");
+      expect(negocioLink.querySelector("svg.lucide-briefcase")).toBeTruthy();
     });
 
-    it("iconos tienen flex-shrink-0 w-6 h-6", () => {
+    it("iconos principales tienen flex-shrink-0 w-6 h-6 y submenú w-5 h-5", () => {
       renderSidebarNavContenido();
 
-      // Buscar todos los svg dentro de los links de navegación
-      const nav = screen.getByRole("navigation");
+      // Buscar solo el nav principal
+      const nav = screen.getByRole("navigation", {
+        name: /Navegación principal del dashboard/i,
+      });
+      // El nav principal contiene 7 enlaces principales + 3 submenú = 10 enlaces totales
       const svgs = nav.querySelectorAll("a svg");
-      expect(svgs.length).toBe(9);
-      svgs.forEach((svg) => {
-        expect(svg.classList.contains("flex-shrink-0")).toBe(true);
-        expect(svg.classList.contains("w-6")).toBe(true);
-        expect(svg.classList.contains("h-6")).toBe(true);
+      expect(svgs.length).toBe(10);
+
+      // Verificar los 7 iconos principales (w-6 h-6) - son los primeros 7 (enlaces directos del nav)
+      // Los enlaces principales son: Inicio, Grupos, Contactos, Correos, Suscripciones, Almacenamiento, Contraseñas
+      const mainLinks = [
+        "/dashboard",
+        "/dashboard/grupos",
+        "/dashboard/contactos",
+        "/dashboard/correos",
+        "/dashboard/suscripciones",
+        "/dashboard/almacenamiento",
+        "/dashboard/contrasenas",
+      ];
+      mainLinks.forEach((href) => {
+        const link = nav.querySelector(`a[href="${href}"]`);
+        expect(link).toBeTruthy();
+        const svg = link?.querySelector("svg");
+        expect(svg).toBeTruthy();
+        expect(svg?.classList.contains("flex-shrink-0")).toBe(true);
+        expect(svg?.classList.contains("w-6")).toBe(true);
+        expect(svg?.classList.contains("h-6")).toBe(true);
+      });
+
+      // Verificar los 3 iconos del submenú (w-5 h-5)
+      const submenuLinks = [
+        "/dashboard/contabilidad",
+        "/dashboard/tarjetas",
+        "/dashboard/negocio",
+      ];
+      submenuLinks.forEach((href) => {
+        const link = nav.querySelector(`a[href="${href}"]`);
+        expect(link).toBeTruthy();
+        const svg = link?.querySelector("svg");
+        expect(svg).toBeTruthy();
+        expect(svg?.classList.contains("flex-shrink-0")).toBe(true);
+        expect(svg?.classList.contains("w-5")).toBe(true);
+        expect(svg?.classList.contains("h-5")).toBe(true);
       });
     });
 
@@ -267,7 +313,11 @@ describe("SidebarNavContenido", () => {
       );
 
       // Si llegamos aquí sin errores, el componente es stateless
-      expect(screen.getByRole("navigation")).toBeTruthy();
+      expect(
+        screen.getByRole("navigation", {
+          name: /Navegación principal del dashboard/i,
+        }),
+      ).toBeTruthy();
     });
 
     it.each([
@@ -289,10 +339,12 @@ describe("SidebarNavContenido", () => {
   });
 
   describe("accesibilidad", () => {
-    it("nav tiene aria-label correcto", () => {
+    it("nav principal tiene aria-label correcto", () => {
       renderSidebarNavContenido();
 
-      const nav = screen.getByRole("navigation");
+      const nav = screen.getByRole("navigation", {
+        name: /Navegación principal del dashboard/i,
+      });
       expect(nav.getAttribute("aria-label")).toBe(
         "Navegación principal del dashboard",
       );
@@ -303,13 +355,15 @@ describe("SidebarNavContenido", () => {
 
       [
         "Inicio",
-        "Tarjetas",
         "Grupos",
         "Contactos",
         "Correos",
-        "Contabilidad",
+        "Personal",
+        "Tarjetas",
+        "Negocio",
         "Suscripciones",
         "Almacenamiento",
+        "Contraseñas",
       ].forEach((etiqueta) => {
         expect(screen.getByRole("link", { name: etiqueta })).toHaveAttribute(
           "aria-label",
@@ -318,10 +372,12 @@ describe("SidebarNavContenido", () => {
       });
     });
 
-    it("iconos tienen aria-hidden=true", () => {
+    it("iconos principales tienen aria-hidden=true", () => {
       renderSidebarNavContenido();
 
-      const nav = screen.getByRole("navigation");
+      const nav = screen.getByRole("navigation", {
+        name: /Navegación principal del dashboard/i,
+      });
       const icons = nav.querySelectorAll("a svg");
       icons.forEach((icon) => {
         expect(icon.getAttribute("aria-hidden")).toBe("true");
@@ -360,7 +416,7 @@ describe("SidebarNavContenido", () => {
     it("enlaces activos tienen clases de estado activo", () => {
       renderSidebarNavContenido({}, ["/dashboard/contabilidad"]);
 
-      const activeLink = screen.getByRole("link", { name: /Contabilidad/i });
+      const activeLink = screen.getByRole("link", { name: /Personal/i });
       expect(activeLink.classList.contains("bg-emerald-primary/10")).toBe(true);
       expect(activeLink.classList.contains("text-mint-accent")).toBe(true);
       expect(activeLink.classList.contains("font-medium")).toBe(true);
@@ -369,7 +425,7 @@ describe("SidebarNavContenido", () => {
     it("enlaces inactivos tienen clases base y hover", () => {
       renderSidebarNavContenido({}, ["/dashboard"]);
 
-      const inactiveLink = screen.getByRole("link", { name: /Contabilidad/i });
+      const inactiveLink = screen.getByRole("link", { name: /Personal/i });
       expect(inactiveLink.classList.contains("text-bg-cream")).toBe(true);
       expect(
         inactiveLink.classList.contains("hover:bg-emerald-primary/5"),

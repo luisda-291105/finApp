@@ -17,6 +17,24 @@ function IconoFiltrar() {
   );
 }
 
+function IconoImportar() {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" className="bi bi-file-earmark-arrow-down" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M8.5 6.5a.5.5 0 0 0-1 0v3.793L6.354 9.146a.5.5 0 1 0-.708.708l2 2a.5.5 0 0 0 .708 0l2-2a.5.5 0 0 0-.708-.708L8.5 10.293z" />
+      <path d="M14 14V4.5L9.5 0H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2M9.5 3A1.5 1.5 0 0 0 11 4.5h2V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h5.5z" />
+    </svg>
+  );
+}
+
+function IconoExportar() {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" className="bi bi-file-earmark-arrow-up" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M8.5 11.5a.5.5 0 0 1-1 0V7.707L6.354 8.854a.5.5 0 1 1-.708-.708l2-2a.5.5 0 0 1 .708 0l2 2a.5.5 0 0 1-.708.708L8.5 7.707z" />
+      <path d="M14 14V4.5L9.5 0H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2M9.5 3A1.5 1.5 0 0 0 11 4.5h2V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h5.5z" />
+    </svg>
+  );
+}
+
 export default function ContactosToolbar({
   busqueda,
   alCambiarBusqueda,
@@ -24,6 +42,8 @@ export default function ContactosToolbar({
   alBuscar,
   alFiltrarOrigen,
   alActualizar,
+  alImportarArchivo,
+  alExportarArchivo,
   alCrear,
   refs,
 }) {
@@ -61,9 +81,6 @@ export default function ContactosToolbar({
         >
           Contactos
         </h1>
-        <p className="mt-1 text-sm text-slate-text">
-          Organiza tus contactos relacionados con finanzas.
-        </p>
       </div>
       <div className="flex w-full flex-nowrap items-center gap-2 overflow-x-auto sm:w-auto sm:flex-none">
         <label className="relative hidden min-w-0 sm:flex sm:items-center">
@@ -91,27 +108,17 @@ export default function ContactosToolbar({
           <Search className="h-5 w-5" aria-hidden="true" />
         </button>
         {botonOrigen}
-        <button
-          ref={refs.actualizar}
-          type="button"
-          onClick={alActualizar}
-          aria-label="Actualizar contactos desde Google"
-          title="Actualizar contactos desde Google"
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-emerald-primary/40 px-3 text-sm font-medium text-emerald-primary transition-colors hover:bg-emerald-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-accent sm:px-4"
-        >
-          <RefreshCw className="h-5 w-5" aria-hidden="true" />
-          <span className="hidden sm:inline">Act.</span>
-        </button>
+        <button type="button" onClick={alImportarArchivo} aria-label="Importar contactos desde archivo" title="Importar CSV, Excel o VCF" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-border-line bg-bg-cream px-3 text-bg-dark hover:border-emerald-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"><IconoImportar /></button>
+        <button type="button" onClick={alExportarArchivo} aria-label="Exportar contactos" title="Exportar CSV, Excel o VCF" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-border-line bg-bg-cream px-3 text-bg-dark hover:border-emerald-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"><IconoExportar /></button>
         <button
           ref={refs.crear}
           type="button"
           onClick={alCrear}
           aria-label="Agregar nuevo contacto"
           title="Nuevo contacto"
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-emerald-primary px-3 text-sm font-medium text-bg-cream shadow-md transition-colors hover:bg-emerald-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-accent sm:px-4"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-emerald-primary px-3 text-sm font-medium text-bg-cream shadow-md transition-colors hover:bg-emerald-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-accent"
         >
           <Plus className="h-5 w-5" aria-hidden="true" />
-          <span className="hidden sm:inline">Nuevo</span>
         </button>
       </div>
     </header>

@@ -17,6 +17,9 @@ cd backend
 ```
 El backend queda preconfigurado en `127.0.0.1:8085` (variables `HOST` y `PORT` en `.env`, alineado con el proxy de Vite). También puede iniciarse con `.venv\Scripts\python.exe -m app.main`.
 
+Al iniciar, el backend crea con `CREATE TABLE IF NOT EXISTS` las tablas base que falten (`usuario`, `contacto`, `contacto_relacion`, `contacto_historial`, `credencial` y `credencial_historial`). La base de datos indicada por `DATABASE_URL` debe existir y estar disponible. La inicialización migra los teléfonos de contactos a arreglos JSON en `contacto.telefono` y elimina la antigua columna `telefono_norm`; los valores históricos que no se puedan validar se conservan para evitar pérdida de datos.
+Si `contacto_historial` ya existía sin clave foránea, el inicio la añade automáticamente cuando no hay historiales huérfanos. Si los hay, conserva los registros y registra una advertencia; revisa `scripts/contactos_historial_fk.sql` para resolverlos y aplicar el vínculo.
+
 Documentación interactiva disponible al iniciar el servidor:
 - Swagger UI: `http://127.0.0.1:8085/docs`
 - ReDoc: `http://127.0.0.1:8085/redoc`

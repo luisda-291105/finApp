@@ -15,6 +15,7 @@ from app.modules.contactos.repository import (
     crear,
     eliminar,
     listar,
+    listar_historial,
     obtener,
     resumen,
 )
@@ -32,6 +33,7 @@ from app.modules.contactos.service import (
 from app.modules.usuarios.repository import conexion
 from app.shared.http import json_safe, usuario_actual
 from app.shared.openapi import ErrorRespuesta, ResumenRespuesta, cookie_scheme
+from app.shared.telefonos import lista_telefonos
 
 router = APIRouter(
     prefix="/contacto",
@@ -97,24 +99,15 @@ def por_nota(nota: str, request: Request, limit: int = 50) -> Any:
 )
 def por_telefono(telefono: str, request: Request, limit: int = 50) -> Any:
     usuario_id = usuario_actual(request)
-    norm = "".join(ch for ch in telefono if ch.isdigit())
+    claves = {"".join(ch for ch in numero if ch.isdigit()) for numero in lista_telefonos(telefono)}
     with conexion() as db:
-        filas = (
-            db.execute(
-                text(
-                    "SELECT * FROM contacto WHERE id_usuario = :usuario_id "
-                    "AND telefono_norm LIKE :telefono ORDER BY nombre, id_contacto LIMIT :limit"
-                ),
-                {
-                    "usuario_id": usuario_id,
-                    "telefono": f"%{norm}%",
-                    "limit": min(max(limit, 1), 200),
-                },
-            )
-            .mappings()
-            .all()
-        )
-        return {"tipo": "ok", "datos": [dict(row) for row in filas]}
+        filas = listar(usuario_id, db)
+        encontrados = [
+            fila for fila in filas
+            if claves & {"".join(ch for ch in numero if ch.isdigit()) for numero in lista_telefonos(fila.get("telefono"))}
+        ]
+        encontrados.sort(key=lambda fila: (fila.get("nombre") or "", fila.get("id_contacto") or ""))
+        return {"tipo": "ok", "datos": encontrados[: min(max(limit, 1), 200)]}
 
 
 @router.get(
@@ -207,23 +200,20 @@ def importar_confirmar(datos: ImportarConfirmar, request: Request) -> Any:
 def duplicados(request: Request) -> Any:
     usuario_id = usuario_actual(request)
     with conexion() as db:
-        filas = (
-            db.execute(
-                text(
-                    """
-                SELECT telefono_norm, COUNT(*) AS cantidad
-                FROM contacto
-                WHERE id_usuario = :usuario_id AND telefono_norm IS NOT NULL
-                GROUP BY telefono_norm HAVING COUNT(*) > 1
-                ORDER BY telefono_norm
-                """
-                ),
-                {"usuario_id": usuario_id},
-            )
-            .mappings()
-            .all()
-        )
-        return {"tipo": "ok", "datos": [dict(row) for row in filas]}
+        conteo: dict[str, int] = {}
+        formato: dict[str, str] = {}
+        for fila in listar(usuario_id, db):
+            for numero in lista_telefonos(fila.get("telefono")):
+                clave = "".join(ch for ch in numero if ch.isdigit())
+                conteo[clave] = conteo.get(clave, 0) + 1
+                formato[clave] = numero
+        duplicados = [
+            {"telefono": formato[clave], "cantidad": cantidad}
+            for clave, cantidad in conteo.items()
+            if cantidad > 1
+        ]
+        duplicados.sort(key=lambda fila: fila["telefono"])
+        return {"tipo": "ok", "datos": duplicados}
 
 
 @router.post(
@@ -260,6 +250,44 @@ def detalle(id_contacto: str, request: Request) -> Any:
                 status_code=404, content={"tipo": "error", "mensaje": "No encontrado."}
             )
         return {"tipo": "ok", "datos": fila}
+
+
+@router.get(
+    "/{id_contacto}/historial",
+    summary="Listar historial de cambios de contacto",
+    description="Devuelve las versiones anteriores registradas de un contacto del usuario.",
+    responses={404: {"model": ErrorRespuesta, "description": "Contacto no encontrado."}},
+)
+@router.get(
+    "/id/{id_contacto}/historial",
+    summary="Listar historial de cambios de contacto",
+    description="Alias de `GET /contacto/{id_contacto}/historial`.",
+    responses={404: {"model": ErrorRespuesta, "description": "Contacto no encontrado."}},
+)
+def historial_contacto(id_contacto: str, request: Request) -> Any:
+    usuario_id = usuario_actual(request)
+    with conexion() as db:
+        fila = obtener(usuario_id, db, id_contacto)
+        if fila is None:
+            return JSONResponse(
+                status_code=404, content={"tipo": "error", "mensaje": "No encontrado."}
+            )
+        historial = listar_historial(usuario_id, db, id_contacto)
+        if historial:
+            primero = historial[0]
+            if (
+                (primero.get("nombre") or "") == (fila.get("nombre") or "")
+                and (primero.get("telefono") or None) == (fila.get("telefono") or None)
+                and (primero.get("correo") or None) == (fila.get("correo") or None)
+                and (primero.get("cargo") or None) == (fila.get("cargo") or None)
+                and (primero.get("empresa") or None) == (fila.get("empresa") or None)
+                and (primero.get("nota") or None) == (fila.get("nota") or None)
+            ):
+                historial = historial[1:]
+        return JSONResponse(
+            content={"tipo": "ok", "datos": json_safe(historial)},
+            headers={"Cache-Control": "no-store"},
+        )
 
 
 @router.get(
@@ -350,19 +378,20 @@ def actualizar_contacto(
     usuario_id = usuario_actual(request)
     with conexion() as db:
         if datos.telefono:
-            dup = db.execute(
-                text(
-                    "SELECT id_contacto FROM contacto "
-                    "WHERE id_usuario = :usuario_id AND telefono_norm = :telefono "
-                    "AND id_contacto <> :id_contacto LIMIT 1"
-                ),
-                {
-                    "usuario_id": usuario_id,
-                    "telefono": "".join(ch for ch in datos.telefono if ch.isdigit()),
-                    "id_contacto": id_contacto,
-                },
-            ).first()
-            if dup is not None and not confirmarFusion:
+            claves_telefono = {
+                "".join(ch for ch in numero if ch.isdigit())
+                for numero in lista_telefonos(datos.telefono)
+            }
+            duplicado = any(
+                fila.get("id_contacto") != id_contacto
+                and claves_telefono
+                & {
+                    "".join(ch for ch in numero if ch.isdigit())
+                    for numero in lista_telefonos(fila.get("telefono"))
+                }
+                for fila in listar(usuario_id, db)
+            )
+            if duplicado and not confirmarFusion:
                 return JSONResponse(
                     status_code=409,
                     content={"tipo": "error", "datos": {"code": "TELEFONO_DUPLICADO"}},
@@ -565,7 +594,7 @@ async def subir_foto(
             )
         db.execute(
             text(
-                "UPDATE contacto SET foto_tipo = :tipo, foto_data = :data "
+                "UPDATE contacto SET foto_tipo = :tipo, foto_data = :data, foto_url = NULL "
                 "WHERE id_contacto = :id_contacto AND id_usuario = :usuario_id"
             ),
             {
@@ -630,7 +659,7 @@ def eliminar_foto(id_contacto: str, request: Request) -> Any:
     with conexion() as db:
         result = db.execute(
             text(
-                "UPDATE contacto SET foto_tipo = NULL, foto_data = NULL "
+                "UPDATE contacto SET foto_tipo = NULL, foto_data = NULL, foto_url = NULL "
                 "WHERE id_contacto = :id_contacto AND id_usuario = :usuario_id"
             ),
             {"id_contacto": id_contacto, "usuario_id": usuario_id},

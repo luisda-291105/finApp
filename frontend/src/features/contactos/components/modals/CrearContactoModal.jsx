@@ -12,7 +12,7 @@ import { BotonCerrar } from "../../../../components/ui";
 import { useCierreConEsc } from "../../../../hooks/useCierreConEsc";
 import { useRetornoDeFoco } from "../../../../hooks/useRetornoDeFoco";
 import { useUsuarioActivo } from "../../../../context/UsuarioActivoContext";
-import { crearContacto } from "../../services/contactosService";
+import { crearContacto, crearRelacionContacto, obtenerContactos } from "../../services/contactosService";
 import ContactoForm from "../forms/ContactoForm";
 import { AlertaGlobal } from "../../../../features/error";
 
@@ -41,9 +41,13 @@ export default function CrearContactoModal({
     cargo: "",
     empresa: "",
     notas: "",
+    foto_url: "",
   });
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(false);
+  const [contactosDisponibles, setContactosDisponibles] = useState([]);
+  const [destinoRelacion, setDestinoRelacion] = useState("");
+  const [tipoRelacion, setTipoRelacion] = useState("Conoce a");
   useEffect(() => {
     if (abierto) {
       setValores({
@@ -53,8 +57,15 @@ export default function CrearContactoModal({
         cargo: "",
         empresa: "",
         notas: "",
+        foto_url: "",
       });
       setError("");
+      obtenerContactos().then((respuesta) => {
+        const datos = Array.isArray(respuesta) ? respuesta : respuesta?.datos || respuesta?.data || [];
+        setContactosDisponibles(Array.isArray(datos) ? datos : []);
+      }).catch(() => setContactosDisponibles([]));
+      setDestinoRelacion("");
+      setTipoRelacion("Conoce a");
     }
   }, [abierto]);
   useCierreConEsc({
@@ -81,9 +92,16 @@ export default function CrearContactoModal({
       notas: String(valores.notas ?? "").trim() || null,
       cargo: String(valores.cargo ?? "").trim() || null,
       empresa: String(valores.empresa ?? "").trim() || null,
+      foto_url: String(valores.foto_url ?? "").trim() || null,
     };
     try {
-      const guardado = await crearContacto(payload);
+      const respuesta = await crearContacto(payload);
+      if (destinoRelacion) {
+        const contactoCreado = respuesta?.datos || respuesta?.data || respuesta;
+        const idCreado = contactoCreado?.idContacto || contactoCreado?.id_contacto;
+        if (!idCreado) throw new Error("El contacto se creó, pero no se pudo obtener su identificador para guardar la relación.");
+        await crearRelacionContacto(idCreado, destinoRelacion, tipoRelacion.trim());
+      }
       await alGuardar?.();
       alCerrar();
     } catch (fallo) {
@@ -132,6 +150,17 @@ export default function CrearContactoModal({
               alCambiar={cambiar}
               deshabilitado={cargando}
             />
+            <fieldset className="space-y-2 border-t border-border-line/30 pt-4">
+              <legend className="text-sm font-semibold">Relación con otro contacto</legend>
+              <p className="text-xs text-slate-text">Opcional. Se guardará al crear el contacto.</p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <select value={destinoRelacion} onChange={(evento) => setDestinoRelacion(evento.target.value)} disabled={cargando} className="min-h-10 rounded-xl border border-border-line px-3 text-sm">
+                  <option value="">Seleccionar contacto</option>
+                  {contactosDisponibles.map((item) => <option key={item.idContacto || item.id_contacto} value={item.idContacto || item.id_contacto}>{item.nombre || "Contacto sin nombre"}</option>)}
+                </select>
+                <input value={tipoRelacion} onChange={(evento) => setTipoRelacion(evento.target.value)} maxLength={40} disabled={cargando || !destinoRelacion} placeholder="Tipo de relación" className="min-h-10 rounded-xl border border-border-line px-3 text-sm" />
+              </div>
+            </fieldset>
             <AlertaGlobal
               tipo="error"
               mensaje={error}

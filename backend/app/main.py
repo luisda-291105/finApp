@@ -2,7 +2,7 @@ import time
 from typing import Any, Literal, cast
 
 import jwt
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Security
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -26,9 +26,31 @@ from app.modules.usuarios.repository import (
 from app.modules.usuarios.schemas import LoginSchema, RegistroSchema
 from app.modules.usuarios.service import UsuarioDominioError, registrar
 from app.shared.cabeceras import SecurityHeadersMiddleware
-from app.shared.config import get_settings
+from app.shared.config import get_settings, iniciar_servidor
+from app.shared.esquema import inicializar_esquema
+from app.shared.openapi import (
+    DESCRIPCION_API,
+    SWAGGER_UI_PARAMETERS,
+    TAGS_OPENAPI,
+    ErrorRespuesta,
+    HayRegistradosRespuesta,
+    HealthRespuesta,
+    MensajeRespuesta,
+    UsuarioRespuesta,
+    cookie_scheme,
+)
 
-app = FastAPI(title="finApp API", version="0.1.0")
+app = FastAPI(
+    title="finApp API",
+    version="0.1.0",
+    summary="Backend FastAPI para autenticacion, contactos y boveda de credenciales de finApp.",
+    description=DESCRIPCION_API,
+    openapi_tags=TAGS_OPENAPI,
+    swagger_ui_parameters=SWAGGER_UI_PARAMETERS,
+    docs_url="/docs",
+    redoc_url="/redoc",
+    openapi_url="/openapi.json",
+)
 app.add_middleware(SecurityHeadersMiddleware)
 settings = get_settings()
 origenes = [x.strip() for x in settings.allowed_origins.split(",") if x.strip()]
@@ -41,6 +63,11 @@ app.add_middleware(
 )
 app.include_router(contactos_router)
 app.include_router(boveda_router)
+
+
+@app.on_event("startup")
+def crear_tablas_faltantes() -> None:
+    inicializar_esquema()
 
 
 def respuesta(
@@ -129,12 +156,24 @@ def claims_sesion(request: Request) -> dict[str, Any]:
     return claims
 
 
-@app.get("/health")
+@app.get(
+    "/health",
+    tags=["salud"],
+    summary="Verificar estado de la API",
+    description="Comprueba que el servicio FastAPI esta en ejecucion.",
+    response_model=HealthRespuesta,
+)
 async def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.get("/usuario/hay-registrados")
+@app.get(
+    "/usuario/hay-registrados",
+    tags=["autenticacion"],
+    summary="Consultar si existen usuarios registrados",
+    description="Indica si ya existe al menos un usuario registrado en la base de datos.",
+    response_model=HayRegistradosRespuesta,
+)
 def hay_registrados() -> dict[str, Any]:
     with conexion() as db:
         return {
@@ -144,7 +183,27 @@ def hay_registrados() -> dict[str, Any]:
         }
 
 
-@app.post("/usuario")
+@app.post(
+    "/usuario",
+    tags=["autenticacion"],
+    status_code=201,
+    summary="Registrar un nuevo usuario",
+    description="Crea una cuenta de usuario y establece la cookie HttpOnly `FINAPP_AUTH`.",
+    responses={
+        201: {
+            "model": UsuarioRespuesta,
+            "description": "Usuario creado y sesion iniciada en cookie FINAPP_AUTH.",
+        },
+        409: {
+            "model": ErrorRespuesta,
+            "description": "Identificacion, nombre, correo o telefono duplicado.",
+        },
+        422: {
+            "model": ErrorRespuesta,
+            "description": "Error de validacion en los datos enviados.",
+        },
+    },
+)
 def registrar_usuario(datos: RegistroSchema) -> JSONResponse:
     try:
         with conexion() as db:
@@ -173,7 +232,23 @@ def registrar_usuario(datos: RegistroSchema) -> JSONResponse:
     return set_cookie(response, token)
 
 
-@app.post("/usuario/login")
+@app.post(
+    "/usuario/login",
+    tags=["autenticacion"],
+    summary="Iniciar sesion",
+    description=(
+        "Autentica por nombre, identificacion, correo o telefono y emite la cookie `FINAPP_AUTH`."
+    ),
+    responses={
+        200: {
+            "model": UsuarioRespuesta,
+            "description": "Inicio de sesion exitoso; emite cookie FINAPP_AUTH.",
+        },
+        401: {"model": ErrorRespuesta, "description": "Credenciales invalidas."},
+        422: {"model": ErrorRespuesta, "description": "Error de validacion."},
+        429: {"model": ErrorRespuesta, "description": "Demasiados intentos fallidos."},
+    },
+)
 def login(datos: LoginSchema, request: Request) -> JSONResponse:
     cliente_ip = request.client.host if request.client else "unknown"
     clave = f"{datos.identificador.strip().lower()}:{cliente_ip}"
@@ -223,7 +298,17 @@ def login(datos: LoginSchema, request: Request) -> JSONResponse:
     return set_cookie(response, token)
 
 
-@app.get("/usuario/activo")
+@app.get(
+    "/usuario/activo",
+    tags=["autenticacion"],
+    dependencies=[Security(cookie_scheme)],
+    summary="Obtener usuario de la sesion activa",
+    description="Valida la cookie `FINAPP_AUTH`, devuelve los datos publicos y renueva el token.",
+    responses={
+        200: {"model": UsuarioRespuesta, "description": "Sesion activa y renovada."},
+        401: {"model": ErrorRespuesta, "description": "Sesion expirada o ausente."},
+    },
+)
 def usuario_activo(request: Request) -> JSONResponse:
     try:
         claims = claims_sesion(request)
@@ -257,7 +342,17 @@ def usuario_activo(request: Request) -> JSONResponse:
     return set_cookie(response, token)
 
 
-@app.post("/usuario/refresh")
+@app.post(
+    "/usuario/refresh",
+    tags=["autenticacion"],
+    dependencies=[Security(cookie_scheme)],
+    summary="Renovar cookie de sesion",
+    description="Emite un nuevo JWT en la cookie `FINAPP_AUTH` si la sesion actual es valida.",
+    responses={
+        200: {"model": MensajeRespuesta, "description": "Sesion renovada."},
+        401: {"model": ErrorRespuesta, "description": "Sesion expirada o ausente."},
+    },
+)
 def refresh(request: Request) -> JSONResponse:
     try:
         claims = claims_sesion(request)
@@ -278,7 +373,13 @@ def refresh(request: Request) -> JSONResponse:
     return set_cookie(response, token)
 
 
-@app.post("/usuario/logout")
+@app.post(
+    "/usuario/logout",
+    tags=["autenticacion"],
+    summary="Cerrar sesion",
+    description="Revoca el token JWT actual (si existe) y elimina la cookie `FINAPP_AUTH`.",
+    responses={200: {"model": MensajeRespuesta, "description": "Sesion cerrada."}},
+)
 def logout(request: Request) -> JSONResponse:
     token = request.cookies.get("FINAPP_AUTH")
     if token:
@@ -292,3 +393,7 @@ def logout(request: Request) -> JSONResponse:
     return limpiar_cookie(
         JSONResponse(content={"tipo": "ok", "mensaje": "Sesion cerrada.", "datos": {}})
     )
+
+
+if __name__ == "__main__":
+    iniciar_servidor()

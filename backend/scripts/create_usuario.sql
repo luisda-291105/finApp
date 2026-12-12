@@ -1,4 +1,4 @@
-CREATE TABLE usuario (
+CREATE TABLE IF NOT EXISTS usuario (
     id_usuario VARCHAR(36) NOT NULL,
     identificacion VARCHAR(50) NOT NULL,
     contrasena VARCHAR(255) NOT NULL,

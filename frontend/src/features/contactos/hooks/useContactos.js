@@ -57,14 +57,26 @@ export function useContactos() {
     cargarContactos();
   }, [cargarContactos]);
   const guardarContacto = useCallback(async (idContacto, cambios) => {
-    await actualizarContacto(idContacto, cambios);
+    const respuesta = await actualizarContacto(idContacto, cambios);
+    const actualizado = respuesta?.datos || respuesta?.data || null;
+    const normalizado = actualizado
+      ? {
+          ...cambios,
+          ...actualizado,
+          idContacto: String(
+            actualizado.idContacto || actualizado.id_contacto || idContacto,
+          ).trim(),
+          notas: actualizado.notas ?? actualizado.nota ?? cambios.notas ?? "",
+        }
+      : cambios;
     setContactos((actuales) =>
       actuales.map((contacto) =>
         contacto.idContacto === idContacto
-          ? { ...contacto, ...cambios }
+          ? { ...contacto, ...normalizado }
           : contacto,
       ),
     );
+    return normalizado;
   }, []);
   const borrarContacto = useCallback(async (idContacto) => {
     await eliminarContacto(idContacto);

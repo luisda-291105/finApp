@@ -1,0 +1,1 @@
+export { default as NegocioPage } from "./pages/NegocioPage";

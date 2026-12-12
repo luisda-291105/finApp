@@ -251,7 +251,7 @@ export default function ContabilidadPage() {
 
   return (
     <MovimientosBolsilloProvider bolsillos={bolsillos} revision={revisionMovimientos}>
-    <section aria-labelledby="contabilidad-titulo" className="space-y-6 pt-6">
+    <section aria-labelledby="personal-titulo" className="space-y-6 pt-6">
       <ContabilidadHeader
         cantidadPorRevisar={cantidadPorRevisar}
         hayBolsillosActivos={bolsillosActivos.length > 0}

@@ -18,6 +18,7 @@ import {
   formatearTelefonoColombia,
   normalizarTelefonoColombia,
 } from "../../../utils/formatoTelefono";
+import { separarCorreosContacto } from "../../../utils/formatoCorreo";
 import { importarContactosGoogle } from "../services/contactosService";
 import ModalDetalleRegistro from "../../../components/domain/modales/ModalDetalleRegistro";
 
@@ -111,7 +112,10 @@ export default function ImportarContactosGoogle({
   const localesPorCorreo = useMemo(
     () =>
       new Set(
-        contactosLocales.map((item) => normalizar(item.correo)).filter(Boolean),
+        contactosLocales
+          .flatMap((item) => separarCorreosContacto(item.correo))
+          .map((correo) => normalizar(correo))
+          .filter(Boolean),
       ),
     [contactosLocales],
   );

@@ -41,3 +41,17 @@ def test_busqueda_escapa_contains() -> None:
 def test_busqueda_rechaza_longitud_invalida(termino: str) -> None:
     with pytest.raises(ValueError):
         escapar_contains(termino)
+
+
+def test_contacto_acepta_multiples_correos_normalizados() -> None:
+    contacto = ContactoCrear(
+        nombre="Laura Gomez",
+        correo="Laura@Ejemplo.com, trabajo@ejemplo.com, laura@ejemplo.com",
+    )
+
+    assert contacto.correo == "laura@ejemplo.com, trabajo@ejemplo.com"
+
+
+def test_contacto_rechaza_correo_invalido_en_lista() -> None:
+    with pytest.raises(ValidationError):
+        ContactoCrear(nombre="Laura Gomez", correo="laura@ejemplo.com, invalido")

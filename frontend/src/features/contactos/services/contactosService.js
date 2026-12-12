@@ -78,3 +78,15 @@ export function obtenerContactoPorTelefono(telefono) {
     `${getEndpoint("contacto.porTelefono")}/${encodeURIComponent(telefono)}`,
   );
 }
+
+/** @param {string} idContacto */
+export function listarHistorialContacto(idContacto) {
+  const id = String(idContacto ?? "").trim();
+  if (!id || id === "undefined" || id === "null") {
+    return Promise.reject(new Error("El contacto no tiene un identificador válido."));
+  }
+  return obtener(
+    `${getEndpoint("contacto.base")}/${encodeURIComponent(id)}/historial`,
+    { cache: "no-store" },
+  );
+}
