@@ -1,4 +1,4 @@
-# Feature: Tarjetas
+# Tarjetas en Contabilidad
 
 ## Qué hace
 
@@ -20,4 +20,4 @@ Consulta, registra, edita y elimina tarjetas del usuario. Los datos sensibles se
 
 ## API pública
 
-`index.js` expone `TarjetasPage`, `TarjetaCard` y `CrearTarjetaModal`; las rutas internas se reservan al feature.
+`features/contabilidad/index.js` expone `TarjetasPage`, `TarjetaCard` y los modales de tarjeta. La vista conserva su ruta `/dashboard/tarjetas`.

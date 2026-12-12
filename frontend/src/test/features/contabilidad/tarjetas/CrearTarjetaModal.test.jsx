@@ -9,14 +9,14 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
-import CrearTarjetaModal from "../../../features/tarjetas/components/modals/CrearTarjetaModal";
-import { useUsuarioActivo } from "../../../context/UsuarioActivoContext";
-import { crearTarjeta } from "../../../features/tarjetas/services/tarjetasService";
+import CrearTarjetaModal from "../../../../features/contabilidad/tarjetas/components/modals/CrearTarjetaModal";
+import { useUsuarioActivo } from "../../../../context/UsuarioActivoContext";
+import { crearTarjeta } from "../../../../features/contabilidad/tarjetas/services/tarjetasService";
 
 vi.mock("../../../context/UsuarioActivoContext", () => ({
   useUsuarioActivo: vi.fn(),
 }));
-vi.mock("../../../features/tarjetas/services/tarjetasService", () => ({
+vi.mock("../../../../features/contabilidad/tarjetas/services/tarjetasService", () => ({
   crearTarjeta: vi.fn(),
 }));
 

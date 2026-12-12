@@ -40,12 +40,6 @@ const renderSidebarResponsive = (
       </MemoryRouter>
     </TemaProvider>,
   );
-  if (!defaultProps.colapsada) {
-    const botonBilletera = screen.getByRole("button", { name: /Billetera/i });
-    if (botonBilletera.getAttribute("aria-expanded") !== "true") {
-      fireEvent.click(botonBilletera);
-    }
-  }
   return result;
 };
 
@@ -111,13 +105,7 @@ describe("SidebarResponsive", () => {
       expect(distribucion).toHaveClass("flex-1", "min-h-0", "flex", "flex-col");
       expect(navegacion).toBeTruthy();
       expect(navegacion).toHaveClass("flex-1", "min-h-0", "overflow-y-auto");
-      // 7 enlaces principales + 3 submenú = 10 enlaces totales
-      expect(navegacion.querySelectorAll("a[href]")).toHaveLength(10);
-      // El botón Billetera (toggle submenú) está en el nav, no es un enlace
-      const botonBilletera = navegacion.querySelector(
-        "button[aria-controls='submenu-/dashboard/billetera']",
-      );
-      expect(botonBilletera).toBeTruthy();
+      expect(navegacion.querySelectorAll("a[href]")).toHaveLength(8);
       expect(pieAvatar).toBeTruthy();
       expect(pieAvatar).toHaveClass("shrink-0");
       expect(pieAvatar.querySelector("hr[role='separator']")).toBeTruthy();
@@ -159,13 +147,6 @@ describe("SidebarResponsive", () => {
       expect(toggleButton).toHaveTextContent("FinApp");
     });
 
-    it("muestra chevron down cuando el grupo Billetera está expandido", () => {
-      renderSidebarResponsive({ colapsada: false });
-
-      expect(document.querySelector("svg.lucide-chevron-left")).toBeNull();
-      expect(document.querySelector("svg.lucide-chevron-down")).toBeTruthy();
-    });
-
     it("botón toggle tiene aria-expanded=true cuando expandida", () => {
       renderSidebarResponsive({ colapsada: false });
 
@@ -175,51 +156,41 @@ describe("SidebarResponsive", () => {
       expect(toggleButton).toHaveAttribute("aria-expanded", "true");
     });
 
-    it("renderiza 10 enlaces de navegación con iconos y etiquetas", () => {
+    it("renderiza 8 enlaces de navegación con iconos y etiquetas", () => {
       renderSidebarResponsive({ colapsada: false });
 
       const links = screen.getAllByRole("link");
-      expect(links).toHaveLength(10);
+      expect(links).toHaveLength(8);
 
       // Usar getByRole con nombre más específico para el link de navegación "Inicio"
       const inicioLink = screen.getByRole("link", { name: /^Inicio$/i });
       expect(inicioLink.getAttribute("href")).toBe("/dashboard");
       expect(inicioLink.querySelector("svg.lucide-house")).toBeTruthy();
 
-      const tarjetasLink = screen.getByRole("link", { name: /Tarjetas/i });
-      expect(tarjetasLink.getAttribute("href")).toBe("/dashboard/tarjetas");
-      expect(tarjetasLink.querySelector("svg.lucide-credit-card")).toBeTruthy();
-
-      const contabilidadLink = screen.getByRole("link", {
-        name: /Personal/i,
-      });
+      const contabilidadLink = screen.getByRole("link", { name: /Contabilidad/i });
       expect(contabilidadLink.getAttribute("href")).toBe(
         "/dashboard/contabilidad",
       );
       expect(contabilidadLink.querySelector("svg.lucide-wallet")).toBeTruthy();
 
-      const negocioLink = screen.getByRole("link", { name: /Negocio/i });
-      expect(negocioLink.getAttribute("href")).toBe("/dashboard/negocio");
-      expect(negocioLink.querySelector("svg.lucide-briefcase")).toBeTruthy();
     });
 
-    it("iconos principales de navegación tienen flex-shrink-0 w-6 h-6 y submenú w-5 h-5", () => {
+    it("iconos de navegación tienen flex-shrink-0 w-6 h-6", () => {
       renderSidebarResponsive({ colapsada: false });
 
       const aside = getSidebarAside();
       const navPrincipal = aside.querySelector(
         "nav[aria-label='Navegación principal del dashboard']",
       );
-      // El nav principal contiene 7 enlaces principales + 3 submenú = 10 enlaces totales
       const navSvgs = navPrincipal.querySelectorAll("a svg");
-      expect(navSvgs.length).toBe(10);
+      expect(navSvgs.length).toBe(8);
 
-      // Verificar los 7 iconos principales (w-6 h-6)
       const mainLinks = [
         "/dashboard",
         "/dashboard/grupos",
         "/dashboard/contactos",
         "/dashboard/correos",
+        "/dashboard/contabilidad",
         "/dashboard/suscripciones",
         "/dashboard/almacenamiento",
         "/dashboard/contrasenas",
@@ -234,21 +205,6 @@ describe("SidebarResponsive", () => {
         expect(svg?.classList.contains("h-6")).toBe(true);
       });
 
-      // Verificar los 3 iconos del submenú (w-5 h-5)
-      const submenuLinks = [
-        "/dashboard/contabilidad",
-        "/dashboard/tarjetas",
-        "/dashboard/negocio",
-      ];
-      submenuLinks.forEach((href) => {
-        const link = navPrincipal.querySelector(`a[href="${href}"]`);
-        expect(link).toBeTruthy();
-        const svg = link?.querySelector("svg");
-        expect(svg).toBeTruthy();
-        expect(svg?.classList.contains("flex-shrink-0")).toBe(true);
-        expect(svg?.classList.contains("w-5")).toBe(true);
-        expect(svg?.classList.contains("h-5")).toBe(true);
-      });
     });
 
     it("renderiza el avatar de usuario con el respaldo del contexto al final", () => {
@@ -291,13 +247,7 @@ describe("SidebarResponsive", () => {
       expect(aside).toHaveClass("flex", "flex-col");
       expect(distribucion).toHaveClass("flex-1", "min-h-0", "flex", "flex-col");
       expect(navegacion).toHaveClass("flex-1", "min-h-0", "overflow-y-auto");
-      // 7 enlaces principales + 3 submenú = 10 enlaces totales
-      expect(navegacion.querySelectorAll("a[href]")).toHaveLength(10);
-      // El botón Billetera (toggle submenú) está en el nav, no es un enlace
-      const botonBilletera = navegacion.querySelector(
-        "button[aria-controls='submenu-/dashboard/billetera']",
-      );
-      expect(botonBilletera).toBeTruthy();
+      expect(navegacion.querySelectorAll("a[href]")).toHaveLength(8);
       expect(pieAvatar).toHaveClass("shrink-0");
       expect(pieAvatar.querySelector("hr[role='separator']")).toBeTruthy();
       expect(botonAvatar).toBeTruthy();
@@ -333,13 +283,6 @@ describe("SidebarResponsive", () => {
       expect(toggleButton).not.toHaveTextContent("FinApp");
     });
 
-    it("no renderiza chevron cuando colapsada", () => {
-      renderSidebarResponsive({ colapsada: true });
-
-      expect(document.querySelector("svg.lucide-chevron-right")).toBeNull();
-      expect(document.querySelector("svg.lucide-chevron-left")).toBeNull();
-    });
-
     it("botón toggle tiene aria-expanded=false cuando colapsada", () => {
       renderSidebarResponsive({ colapsada: true });
 
@@ -356,12 +299,12 @@ describe("SidebarResponsive", () => {
       const navPrincipal = aside.querySelector(
         "nav[aria-label='Navegación principal del dashboard']",
       );
-      // Solo verificar los 7 enlaces principales (no los 3 del submenú)
       const mainLinks = [
         "/dashboard",
         "/dashboard/grupos",
         "/dashboard/contactos",
         "/dashboard/correos",
+        "/dashboard/contabilidad",
         "/dashboard/suscripciones",
         "/dashboard/almacenamiento",
         "/dashboard/contrasenas",
@@ -374,15 +317,6 @@ describe("SidebarResponsive", () => {
         expect(labelSpan?.classList.contains("hidden")).toBe(true);
       });
 
-      // El botón Billetera también oculta su etiqueta cuando colapsado
-      const botonBilletera = navPrincipal.querySelector(
-        "button[aria-controls='submenu-/dashboard/billetera']",
-      );
-      const labelBilletera = botonBilletera?.querySelector("span.truncate");
-      expect(labelBilletera).toHaveClass("hidden");
-
-      // Los submenú items están en el mismo nav pero su visibilidad se controla
-      // por el contenedor padre (hidden cuando colapsado), no por clase hidden en el span
     });
 
     it("mantiene avatar visible pero oculta nombre/email cuando colapsada - verifica clase hidden", () => {
@@ -484,7 +418,7 @@ describe("SidebarResponsive", () => {
         "/dashboard/contabilidad",
       ]);
 
-      const activeLink = screen.getByRole("link", { name: /Personal/i });
+      const activeLink = screen.getByRole("link", { name: /Contabilidad/i });
       expect(activeLink).toHaveClass("bg-emerald-primary/10");
       expect(activeLink).toHaveClass("text-mint-accent");
       expect(activeLink).toHaveClass("font-medium");
@@ -493,7 +427,7 @@ describe("SidebarResponsive", () => {
     it("enlaces inactivos tienen clases base y hover", () => {
       renderSidebarResponsive({ colapsada: false }, ["/dashboard"]);
 
-      const inactiveLink = screen.getByRole("link", { name: /Personal/i });
+      const inactiveLink = screen.getByRole("link", { name: /Contabilidad/i });
       expect(inactiveLink).toHaveClass("text-bg-cream");
       expect(inactiveLink).toHaveClass("hover:bg-emerald-primary/5");
     });

@@ -11,16 +11,16 @@ import { useState, useEffect, useRef } from "react";
 import { clsx } from "clsx";
 import {
   Home,
-  CreditCard,
   Wallet,
   Contact,
+  Repeat,
   MoreHorizontal,
 } from "lucide-react";
 
 const itemsBase = [
   { ruta: "/dashboard", etiqueta: "Inicio", icono: Home },
-  { ruta: "/dashboard/tarjetas", etiqueta: "Tarjetas", icono: CreditCard },
   { ruta: "/dashboard/contabilidad", etiqueta: "Contabilidad", icono: Wallet },
+  { ruta: "/dashboard/suscripciones", etiqueta: "Suscripciones", icono: Repeat },
 ];
 
 /** Enlace de contactos mostrado como 4.º ítem entre 470px y 750px */
@@ -108,7 +108,12 @@ export default function BottomNav({
       aria-label="Navegación principal móvil"
     >
       {itemsVisibles.map(({ ruta, etiqueta, icono: Icono }) => {
-        const esPaginaActual = ruta === itemActivo;
+        const esPaginaActual =
+          ruta === "/dashboard/contabilidad"
+            ? ["/dashboard/contabilidad", "/dashboard/tarjetas", "/dashboard/negocio"].some(
+                (rutaContabilidad) => itemActivo.startsWith(rutaContabilidad),
+              )
+            : ruta === itemActivo;
         return (
           <button
             key={ruta}

@@ -4,21 +4,21 @@
  * @datos      Coordina useTarjetas, tarjetas y modales
  * @eventos    Crear tarjeta, abrir detalle, guardar y eliminar
  * @estados    modalAbierto, tarjetaSeleccionada, referencias de foco
- * @usadoPor   App.jsx mediante la API pública de features/tarjetas
+ * @usadoPor   App.jsx mediante la API pública de features/contabilidad
  */
 import { useRef, useState } from "react";
 import { Plus } from "lucide-react";
-import { Card } from "../../../components/ui";
-import { AvisoEnDesarrollo } from "../../enDesarrollo";
+import { Card } from "../../../../components/ui";
+import { AvisoEnDesarrollo } from "../../../enDesarrollo";
 import { useTarjetas } from "../hooks/useTarjetas";
 import TarjetaCard from "../components/cards/TarjetaCard";
 import CrearTarjetaModal from "../components/modals/CrearTarjetaModal";
 import DetalleTarjetaModal from "../components/modals/DetalleTarjetaModal";
-import ModalCrearMovimientoContable from "../../contabilidad/components/modals/ModalCrearMovimientoContable";
-import useContabilidad from "../../contabilidad/hooks/useContabilidad";
-import { actualizarMovimiento } from "../../contabilidad/services/movimientosService";
+import ModalCrearMovimientoContable from "../../components/modals/ModalCrearMovimientoContable";
+import useContabilidad from "../../hooks/useContabilidad";
+import { actualizarMovimiento } from "../../services/movimientosService";
 
-export default function TarjetasPage() {
+export default function TarjetasPage({ compacto = false } = {}) {
   const {
     usuario,
     tarjetas,
@@ -44,33 +44,52 @@ export default function TarjetasPage() {
   };
 
   return (
-    <section aria-labelledby="dashboard-title" className="space-y-6 pt-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p className="text-sm font-medium text-emerald-primary">
-            FinApp / Panel
-          </p>
-          <h1
-            id="dashboard-title"
-            className="mt-1 font-display text-3xl font-medium text-bg-dark"
+    <section
+      aria-labelledby={compacto ? undefined : "dashboard-title"}
+      aria-label={compacto ? "Tarjetas registradas" : undefined}
+      className={compacto ? "space-y-4" : "space-y-6 pt-6"}
+    >
+      {!compacto && (
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm font-medium text-emerald-primary">
+              FinApp / Panel
+            </p>
+            <h1
+              id="dashboard-title"
+              className="mt-1 font-display text-3xl font-medium text-bg-dark"
+            >
+              Tus tarjetas
+            </h1>
+            <p className="mt-1 text-sm text-slate-text">
+              Administra tus tarjetas y revisa sus saldos.
+            </p>
+          </div>
+          <button
+            ref={disparadorRef}
+            type="button"
+            onClick={() => setModalAbierto(true)}
+            aria-label="Agregar nueva tarjeta"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-emerald-primary px-4 py-2.5 text-sm font-medium text-bg-cream shadow-md transition-all hover:scale-[1.02] hover:bg-emerald-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-accent"
           >
-            Tus tarjetas
-          </h1>
-          <p className="mt-1 text-sm text-slate-text">
-            Administra tus tarjetas y revisa sus saldos.
-          </p>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+          </button>
         </div>
-        <button
-          ref={disparadorRef}
-          type="button"
-          onClick={() => setModalAbierto(true)}
-          aria-label="Agregar nueva tarjeta"
-          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-emerald-primary px-4 py-2.5 text-sm font-medium text-bg-cream shadow-md transition-all hover:scale-[1.02] hover:bg-emerald-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-accent"
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-        </button>
-      </div>
-      <AvisoEnDesarrollo />
+      )}
+      {!compacto && <AvisoEnDesarrollo />}
+      {compacto && (
+        <div className="flex justify-end">
+          <button
+            ref={disparadorRef}
+            type="button"
+            onClick={() => setModalAbierto(true)}
+            aria-label="Agregar nueva tarjeta"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-emerald-primary px-4 py-2.5 text-sm font-medium text-bg-cream shadow-md transition-colors hover:bg-emerald-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-accent"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      )}
       <Card className="space-y-4 p-6">
         <h2 className="font-display text-lg font-semibold text-bg-dark">
           Tarjetas registradas

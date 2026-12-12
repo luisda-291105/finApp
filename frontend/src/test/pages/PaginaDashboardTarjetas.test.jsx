@@ -8,18 +8,18 @@ import {
 import { MemoryRouter } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { TarjetasPage } from "../../features/tarjetas";
+import { TarjetasPage } from "../../features/contabilidad";
 import { useUsuarioActivo } from "../../context/UsuarioActivoContext";
 import {
   crearTarjeta,
   obtenerTarjetasPorUsuario,
-} from "../../features/tarjetas/services/tarjetasService";
+} from "../../features/contabilidad/tarjetas/services/tarjetasService";
 
 vi.mock("../../context/UsuarioActivoContext", () => ({
   useUsuarioActivo: vi.fn(),
 }));
 
-vi.mock("../../features/tarjetas/services/tarjetasService", () => ({
+vi.mock("../../features/contabilidad/tarjetas/services/tarjetasService", () => ({
   obtenerTarjetasPorUsuario: vi.fn(),
   crearTarjeta: vi.fn(),
   obtenerMovimientosTarjeta: vi.fn().mockResolvedValue([]),

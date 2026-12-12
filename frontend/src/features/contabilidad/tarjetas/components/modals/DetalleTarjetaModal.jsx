@@ -16,10 +16,10 @@ import {
   Wallet,
 } from "lucide-react";
 import MiTarjetaVirtual from "../cards/MiTarjetaVirtual";
-import ModalDetalleRegistro from "../../../../components/domain/modales/ModalDetalleRegistro";
+import ModalDetalleRegistro from "../../../../../components/domain/modales/ModalDetalleRegistro";
 import MovimientoTarjetaModal from "./MovimientoTarjetaModal";
 import { obtenerMovimientosTarjeta } from "../../services/tarjetasService";
-import { AlertaGlobal } from "../../../../features/error";
+import { AlertaGlobal } from "../../../../../features/error";
 
 const TIPOS_CUENTA = {
   AHORRO: "Ahorro",

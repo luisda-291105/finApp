@@ -251,16 +251,13 @@ export default function ContabilidadPage() {
 
   return (
     <MovimientosBolsilloProvider bolsillos={bolsillos} revision={revisionMovimientos}>
-    <section aria-labelledby="personal-titulo" className="space-y-6 pt-6">
+    <section aria-labelledby="contabilidad-titulo" className="space-y-6 pt-6">
       <ContabilidadHeader
         cantidadPorRevisar={cantidadPorRevisar}
-        hayBolsillosActivos={bolsillosActivos.length > 0}
-        disparadorMovimientoRef={disparadorMovimientoRef}
         alAbrirRevision={() => {
           setMovimientoEliminadoBandeja(null);
           setBandejaRevisionAbierta(true);
         }}
-        alAbrirMovimiento={abrirMovimiento}
       />
       <BolsillosContablesCondiciones
         bolsillos={bolsillos}
@@ -274,7 +271,6 @@ export default function ContabilidadPage() {
         alAbrirDetalle={abrirDetalleBolsillo}
         alAbrirBalance={abrirDetalleBalance}
         alAbrirBolsillo={abrirBolsillo}
-        disparadorBolsilloRef={disparadorBolsilloRef}
       />
       <MovimientosContablesSection
         movimientos={movimientos}
@@ -282,7 +278,10 @@ export default function ContabilidadPage() {
         filtroActivo={filtroMovimiento}
         cargando={cargandoMovimientos}
         error={errorMovimientos}
+        hayBolsillosActivos={bolsillosActivos.length > 0}
+        disparadorMovimientoRef={disparadorMovimientoRef}
         alCambiarFiltro={setFiltroMovimiento}
+        alAbrirMovimiento={abrirMovimiento}
         alAbrirDetalle={abrirDetalleMovimiento}
       />
 

@@ -7,6 +7,7 @@
  * @usadoPor   ContabilidadPage
  */
 import { Card } from "../../../../components/ui";
+import { Plus } from "lucide-react";
 import MovimientoItem from "../cards/MovimientoItem";
 import { AlertaGlobal } from "../../../../features/error";
 
@@ -17,7 +18,10 @@ export default function MovimientosContablesSection({
   filtroActivo,
   cargando,
   error,
+  hayBolsillosActivos,
+  disparadorMovimientoRef,
   alCambiarFiltro,
+  alAbrirMovimiento,
   alAbrirDetalle,
 }) {
   return (
@@ -26,7 +30,7 @@ export default function MovimientosContablesSection({
       aria-labelledby="movimientos-titulo"
       className="overflow-hidden"
     >
-      <div className="flex flex-col gap-4 border-b border-border-line/60 px-5 py-4 lg:flex-row lg:items-end lg:justify-between">
+      <div className="flex items-center justify-between gap-4 border-b border-border-line/60 px-5 py-4">
         <div>
           <h2
             id="movimientos-titulo"
@@ -35,6 +39,17 @@ export default function MovimientosContablesSection({
             Movimientos
           </h2>
         </div>
+        <button
+          ref={disparadorMovimientoRef}
+          type="button"
+          disabled={!hayBolsillosActivos}
+          onClick={alAbrirMovimiento}
+          aria-label="Nuevo movimiento"
+          title={!hayBolsillosActivos ? "Crea y activa un bolsillo para registrar movimientos" : undefined}
+          className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-primary px-4 py-2.5 text-sm font-semibold text-bg-cream shadow-sm transition-colors hover:bg-emerald-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" />
+        </button>
       </div>
       <div
         className="flex flex-wrap gap-2 border-b border-border-line/30 px-5 py-3"

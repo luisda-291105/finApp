@@ -36,7 +36,7 @@ describe("BottomNav", () => {
     // Verificar etiquetas en orden
     expect(screen.getByText("Inicio")).toBeDefined();
     expect(screen.getByText("Contabilidad")).toBeDefined();
-    expect(screen.getByText("Tarjetas")).toBeDefined();
+    expect(screen.getByText("Suscripciones")).toBeDefined();
     expect(screen.getByText("Menú")).toBeDefined();
 
     // Verificar que cada item tiene un icono (lucide-react renderiza SVG)
@@ -108,7 +108,7 @@ describe("BottomNav", () => {
   });
 
   it("click en items 1-3 llama alNavegar con la ruta correcta", () => {
-    render(<BottomNav {...propsBase} itemActivo="/dashboard/tarjetas" />);
+    render(<BottomNav {...propsBase} itemActivo="/dashboard" />);
 
     fireEvent.click(screen.getByText("Inicio"));
     expect(propsBase.alNavegar).toHaveBeenCalledWith("/dashboard");
@@ -116,9 +116,8 @@ describe("BottomNav", () => {
     fireEvent.click(screen.getByText("Contabilidad"));
     expect(propsBase.alNavegar).toHaveBeenCalledWith("/dashboard/contabilidad");
 
-    fireEvent.click(screen.getByText("Tarjetas"));
-    // Página actual: vuelve arriba en lugar de navegar
-    expect(propsBase.alNavegar).not.toHaveBeenCalledWith("/dashboard/tarjetas");
+    fireEvent.click(screen.getByText("Suscripciones"));
+    expect(propsBase.alNavegar).toHaveBeenCalledWith("/dashboard/suscripciones");
   });
 
   it("click en el botón Menú llama alAbrirMenu", () => {
@@ -234,7 +233,7 @@ describe("BottomNav", () => {
     expect(nav).toHaveAttribute("aria-label", "Navegación principal móvil");
   });
 
-  it("en rango de 470px a 750px muestra Contabilidad como 4.º ítem y usa grid-cols-5", () => {
+  it("en rango de 470px a 750px muestra Contactos como 4.º ítem y usa grid-cols-5", () => {
     window.innerWidth = 500;
     render(<BottomNav {...propsBase} />);
 
@@ -243,7 +242,7 @@ describe("BottomNav", () => {
 
     expect(screen.getByText("Inicio")).toBeDefined();
     expect(screen.getByText("Contabilidad")).toBeDefined();
-    expect(screen.getByText("Tarjetas")).toBeDefined();
+    expect(screen.getByText("Suscripciones")).toBeDefined();
     expect(screen.getByText("Contactos")).toBeDefined();
     expect(screen.getByText("Menú")).toBeDefined();
 

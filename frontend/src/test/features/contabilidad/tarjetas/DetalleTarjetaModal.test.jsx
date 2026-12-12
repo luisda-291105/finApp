@@ -9,10 +9,10 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
-import DetalleTarjetaModal from "../../../features/tarjetas/components/modals/DetalleTarjetaModal";
-import { obtenerMovimientosTarjeta } from "../../../features/tarjetas/services/tarjetasService";
+import DetalleTarjetaModal from "../../../../features/contabilidad/tarjetas/components/modals/DetalleTarjetaModal";
+import { obtenerMovimientosTarjeta } from "../../../../features/contabilidad/tarjetas/services/tarjetasService";
 
-vi.mock("../../../features/tarjetas/services/tarjetasService", () => ({
+vi.mock("../../../../features/contabilidad/tarjetas/services/tarjetasService", () => ({
   obtenerMovimientosTarjeta: vi.fn(),
 }));
 

@@ -4,10 +4,10 @@
  * @datos      Muestra un diseño visual sin lógica de negocio
  * @eventos    Ninguno
  * @estados    Ninguno
- * @usadoPor   App.jsx mediante la API pública de features/negocio
+ * @usadoPor   App.jsx mediante la API pública de features/contabilidad
  */
-import { AvisoEnDesarrollo } from "../../enDesarrollo";
-import { Card } from "../../../components/ui";
+import { AvisoEnDesarrollo } from "../../../enDesarrollo";
+import { Card } from "../../../../components/ui";
 
 export default function NegocioPage() {
   return (

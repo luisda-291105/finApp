@@ -19,7 +19,7 @@ import {
   TrendingUp,
   Wallet,
 } from "lucide-react";
-import ModalDetalleRegistro from "../../../../components/domain/modales/ModalDetalleRegistro";
+import ModalDetalleRegistro from "../../../../../components/domain/modales/ModalDetalleRegistro";
 
 const formatoMoneda = new Intl.NumberFormat("es-CO", {
   style: "currency",

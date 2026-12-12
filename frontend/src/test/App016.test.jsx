@@ -48,7 +48,7 @@ vi.mock("../features/grupo/services/gruposService", () => ({
   eliminarGrupo: () => Promise.resolve({ ok: true }),
 }));
 
-vi.mock("../features/tarjetas/services/tarjetasService", () => ({
+vi.mock("../features/contabilidad/tarjetas/services/tarjetasService", () => ({
   obtenerTarjetasPorUsuario: () => Promise.resolve([]),
   crearTarjeta: () => Promise.resolve({ ok: true }),
   actualizarTarjeta: () => Promise.resolve({ ok: true }),

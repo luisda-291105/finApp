@@ -8,10 +8,10 @@
  */
 import { useEffect, useRef, useState } from "react";
 import FocusTrap from "focus-trap-react";
-import { BotonCerrar } from "../../../../components/ui";
-import { useCierreConEsc } from "../../../../hooks/useCierreConEsc";
-import { useRetornoDeFoco } from "../../../../hooks/useRetornoDeFoco";
-import { useUsuarioActivo } from "../../../../context/UsuarioActivoContext";
+import { BotonCerrar } from "../../../../../components/ui";
+import { useCierreConEsc } from "../../../../../hooks/useCierreConEsc";
+import { useRetornoDeFoco } from "../../../../../hooks/useRetornoDeFoco";
+import { useUsuarioActivo } from "../../../../../context/UsuarioActivoContext";
 import { crearTarjeta } from "../../services/tarjetasService";
 
 function opcionesTrampa(refPanel) {

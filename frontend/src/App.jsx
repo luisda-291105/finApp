@@ -27,7 +27,7 @@ const PaginaDashboardInicio = lazy(() =>
   })),
 );
 const PaginaDashboardTarjetas = lazy(() =>
-  import("./features/tarjetas").then(({ TarjetasPage }) => ({
+  import("./features/contabilidad").then(({ TarjetasPage }) => ({
     default: TarjetasPage,
   })),
 );
@@ -72,7 +72,7 @@ const PaginaDashboardCredenciales = lazy(() =>
   })),
 );
 const PaginaDashboardNegocio = lazy(() =>
-  import("./features/negocio").then(({ NegocioPage }) => ({
+  import("./features/contabilidad").then(({ NegocioPage }) => ({
     default: NegocioPage,
   })),
 );

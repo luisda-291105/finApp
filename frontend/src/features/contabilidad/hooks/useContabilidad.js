@@ -15,7 +15,7 @@ import {
   obtenerResumenGlobal,
   obtenerResumenesBolsillos,
 } from "../services/movimientosService";
-import { obtenerTarjetasPorUsuario } from "../../tarjetas/services/tarjetasService";
+import { obtenerTarjetasPorUsuario } from "../tarjetas/services/tarjetasService";
 import { moverCorreoAPapelera } from "../../correos/services/papeleraService";
 import { referenciaGmailMovimiento } from "../utils/contabilidadHelpers";
 import { useMesActual } from "./useMesActual";

@@ -7,7 +7,7 @@
  * @usadoPor   TarjetasPage
  */
 import { useCallback, useEffect, useState } from "react";
-import { useUsuarioActivo } from "../../../context/UsuarioActivoContext";
+import { useUsuarioActivo } from "../../../../context/UsuarioActivoContext";
 import {
   actualizarTarjeta,
   eliminarTarjeta,

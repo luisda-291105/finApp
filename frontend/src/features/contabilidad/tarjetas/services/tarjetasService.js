@@ -6,13 +6,13 @@
  * @estados    Ninguno
  * @usadoPor   useTarjetas y CrearTarjetaModal
  */
-import { getEndpoint } from "../../../config/api.config";
+import { getEndpoint } from "../../../../config/api.config";
 import {
   crear,
   obtener,
   actualizar,
   eliminar,
-} from "../../../services/httpServicio";
+} from "../../../../services/httpServicio";
 
 /** @param {object} tarjeta */
 export function crearTarjeta(tarjeta) {

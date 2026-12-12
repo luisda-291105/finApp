@@ -47,7 +47,7 @@ vi.mock("../../features/contabilidad/services/movimientosService", () => ({
   obtenerResumenesBolsillos: vi.fn(),
   obtenerResumenGlobal: vi.fn(),
 }));
-vi.mock("../../features/tarjetas/services/tarjetasService", () => ({
+vi.mock("../../features/contabilidad/tarjetas/services/tarjetasService", () => ({
   obtenerTarjetasPorUsuario: vi.fn().mockResolvedValue([]),
 }));
 vi.mock("../../features/suscripciones/services/suscripcionesServicio", () => ({
@@ -135,7 +135,7 @@ describe("PaginaDashboardContabilidad", () => {
   it("carga bolsillos y consulta los movimientos del usuario en la sección contable", async () => {
     renderPagina();
     expect(
-      await screen.findByRole("heading", { name: "Personal" }),
+      await screen.findByRole("heading", { name: "Contabilidad" }),
     ).toBeInTheDocument();
     expect(await screen.findByText("Gastos diarios")).toBeInTheDocument();
     expect(listarBolsillos).toHaveBeenCalled();
@@ -234,7 +234,7 @@ describe("PaginaDashboardContabilidad", () => {
     expect(
       within(cardFijos).getByRole("button", { name: "Ver detalles de Gastos" }),
     ).toHaveTextContent("11.000");
-    expect(within(cardFijos).getByText("Balance del mes")).toBeInTheDocument();
+    expect(within(cardFijos).getByText("Balance")).toBeInTheDocument();
     expect(within(cardFijos).getByText(/7\.000/)).toBeInTheDocument();
     expect(within(rejilla).queryAllByText("Fijo")).toHaveLength(0);
 
@@ -270,7 +270,7 @@ describe("PaginaDashboardContabilidad", () => {
     const cardFijos = within(rejilla).getByRole("article", {
       name: "Bolsillos fijos",
     });
-    expect(within(cardFijos).getByText("Balance del mes")).toBeInTheDocument();
+    expect(within(cardFijos).getByText("Balance")).toBeInTheDocument();
     await waitFor(() =>
       expect(within(cardFijos).getByTestId("balance-mes")).toHaveTextContent(
         "-$ 5.500",
