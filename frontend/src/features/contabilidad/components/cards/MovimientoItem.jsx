@@ -9,6 +9,7 @@ import {
 /** Fila resumida de un movimiento que abre su modal de detalle. */
 export default function MovimientoItem({ movimiento, onDetalle }) {
   const tipo = String(movimiento.tipo || "").toUpperCase();
+  const anulado = movimiento.anulado === true || Boolean(movimiento.anulado_en);
   const ingreso = tipo === "INGRESO";
   const esBolsillo = tipo === "BOLSILLO" || tipo === "AHORRO";
   const IconoMovimiento = ingreso
@@ -16,7 +17,9 @@ export default function MovimientoItem({ movimiento, onDetalle }) {
     : esBolsillo
       ? PiggyBank
       : ArrowDownRight;
-  const tono = ingreso
+  const tono = anulado
+    ? "text-slate-text"
+    : ingreso
     ? "text-emerald-primary"
     : esBolsillo
       ? "text-cat-income"
@@ -56,6 +59,11 @@ export default function MovimientoItem({ movimiento, onDetalle }) {
             <p className="truncate font-semibold text-bg-dark">
               {titulo}
             </p>
+            {anulado && (
+              <p className="mt-0.5 text-xs font-semibold text-slate-text">
+                Anulado · Solo consulta
+              </p>
+            )}
             {contexto && (
               <p className="mt-0.5 truncate text-sm font-medium text-slate-text">
                 {contexto}
@@ -74,6 +82,11 @@ export default function MovimientoItem({ movimiento, onDetalle }) {
           >
             {tipo}
           </span>
+          {anulado && (
+            <span className="rounded-full bg-slate-500/15 px-2.5 py-1 text-xs font-semibold text-slate-text">
+              Anulado
+            </span>
+          )}
           <span
             className={`resumen-valor min-w-0 whitespace-nowrap text-right font-medium tabular-nums ${tono}`}
           >

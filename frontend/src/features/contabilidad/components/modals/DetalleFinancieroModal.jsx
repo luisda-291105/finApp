@@ -9,7 +9,9 @@ const listaDe = (respuesta) => Array.isArray(respuesta)
   ? respuesta
   : respuesta?.datos || respuesta?.data || respuesta?.content || [];
 
-const esConfirmado = (movimiento) => String(movimiento?.estadoRevision || "").toUpperCase() !== "POR_REVISAR";
+const esConfirmado = (movimiento) =>
+  String(movimiento?.estadoRevision || "").toUpperCase() !== "POR_REVISAR" &&
+  movimiento?.anulado !== true;
 const esIngreso = (movimiento) => String(movimiento?.tipo || "").toUpperCase() === "INGRESO";
 const esGasto = (movimiento) => ["GASTO", "TRANSFERENCIA"].includes(String(movimiento?.tipo || "").toUpperCase());
 

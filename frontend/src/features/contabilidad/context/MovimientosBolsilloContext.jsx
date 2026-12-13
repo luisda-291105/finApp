@@ -36,7 +36,7 @@ export function MovimientosBolsilloProvider({ children, bolsillos = [], revision
           ...actuales,
           ...Object.fromEntries(fijos.map((bolsillo) => [
             bolsillo.idBolsillo,
-            lista.filter((movimiento) => perteneceAlBolsillo(movimiento, bolsillo))
+            lista.filter((movimiento) => !movimiento?.anulado && perteneceAlBolsillo(movimiento, bolsillo))
               .sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || ""))),
           ])),
         }));

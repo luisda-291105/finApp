@@ -288,16 +288,24 @@ export default function DetalleMovimientoModal({
             )}
           </dl>
 
+          {movimiento.anulado && (
+            <p role="status" className="rounded-xl bg-slate-500/10 p-3 text-sm font-medium text-slate-text">
+              Movimiento anulado{movimiento.anulado_en ? ` el ${fechaMovimiento(String(movimiento.anulado_en).slice(0, 10))}` : ""}. Solo consulta.
+            </p>
+          )}
+
           <footer className="flex items-center justify-end gap-2 border-t border-border-line/40 pt-4">
-            <button
-              type="button"
-              onClick={alEliminar}
-              aria-label={`Eliminar movimiento ${nombre}`}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-red-700 hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700"
-            >
-              <Trash2 className="h-4 w-4" aria-hidden="true" />
-              Eliminar
-            </button>
+            {!movimiento.anulado && (
+              <button
+                type="button"
+                onClick={alEliminar}
+                aria-label={`Eliminar movimiento ${nombre}`}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-red-700 hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700"
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+                Eliminar
+              </button>
+            )}
             <button
               type="button"
               onClick={alCerrar}
@@ -305,15 +313,17 @@ export default function DetalleMovimientoModal({
             >
               Cerrar
             </button>
-            <button
-              type="button"
-              onClick={alEditar}
-              aria-label={`Editar movimiento ${nombre}`}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-emerald-primary px-4 text-sm font-semibold text-white hover:bg-emerald-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
-            >
-              <Pencil className="h-4 w-4" aria-hidden="true" />
-              Editar
-            </button>
+            {!movimiento.anulado && (
+              <button
+                type="button"
+                onClick={alEditar}
+                aria-label={`Editar movimiento ${nombre}`}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-emerald-primary px-4 text-sm font-semibold text-white hover:bg-emerald-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+              >
+                <Pencil className="h-4 w-4" aria-hidden="true" />
+                Editar
+              </button>
+            )}
           </footer>
         </div>
       )}
