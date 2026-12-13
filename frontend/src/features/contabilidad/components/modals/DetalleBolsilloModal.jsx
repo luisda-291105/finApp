@@ -89,7 +89,7 @@ const estiloDelMovimiento = (movimiento) => {
 const listaDe = (respuesta) =>
   Array.isArray(respuesta)
     ? respuesta
-    : respuesta?.data || respuesta?.content || [];
+    : respuesta?.datos || respuesta?.data || respuesta?.content || [];
 
 function fechaLegible(fecha) {
   if (!fecha) return "Fecha no disponible";

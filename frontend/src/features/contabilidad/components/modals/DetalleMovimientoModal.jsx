@@ -9,12 +9,19 @@
 import {
   ArrowDownRight,
   ArrowUpRight,
+  Building2,
   CalendarDays,
   CircleDollarSign,
+  FileText,
   Landmark,
+  Paperclip,
   Pencil,
+  PiggyBank,
+  Receipt,
+  StickyNote,
   Tag,
   Trash2,
+  UserCheck,
   Wallet,
 } from "lucide-react";
 import ModalDetalleRegistro from "../../../../components/domain/modales/ModalDetalleRegistro";
@@ -23,6 +30,10 @@ import {
   formatoMoneda,
   nombreMovimiento,
 } from "../../utils/contabilidadHelpers";
+
+function esUrlHttp(valor) {
+  return /^https?:\/\//i.test(String(valor || "").trim());
+}
 
 /** Modal con información y acciones del movimiento seleccionado. */
 export default function DetalleMovimientoModal({
@@ -34,14 +45,27 @@ export default function DetalleMovimientoModal({
 }) {
   const tipo = String(movimiento?.tipo || "").toUpperCase();
   const ingreso = tipo === "INGRESO";
+  const esBolsillo = tipo === "BOLSILLO" || tipo === "AHORRO";
   const tono = ingreso
     ? "text-cat-income"
-    : tipo === "AHORRO"
+    : esBolsillo
       ? "text-emerald-primary"
       : "text-cat-expense";
-  const Icono = ingreso ? ArrowUpRight : ArrowDownRight;
-  // El apodo (origen_nombre) existe en movimientos importados desde suscripciones
+  const Icono = ingreso
+    ? ArrowUpRight
+    : esBolsillo
+      ? PiggyBank
+      : ArrowDownRight;
   const nombre = nombreMovimiento(movimiento);
+  const monto = Number(movimiento?.valor ?? movimiento?.monto) || 0;
+  const descripcion = movimiento?.descripcion || movimiento?.concepto || "";
+  const medioPago =
+    movimiento?.medio_pago ||
+    movimiento?.origenNombre ||
+    movimiento?.entidad ||
+    "";
+  const nombreBolsillo =
+    movimiento?.nombreBolsillo || movimiento?.bolsillo?.nombre || "";
 
   return (
     <ModalDetalleRegistro
@@ -61,6 +85,7 @@ export default function DetalleMovimientoModal({
             </span>
             <p className="mt-3 text-sm text-slate-text">
               {tipo || "MOVIMIENTO"}
+              {movimiento.ambito ? ` · ${movimiento.ambito.toUpperCase()}` : ""}
             </p>
             <h3 className="mt-1 break-words font-display text-xl font-semibold text-bg-dark">
               {nombre}
@@ -69,36 +94,11 @@ export default function DetalleMovimientoModal({
               className={`mt-3 font-display text-3xl font-semibold tabular-nums ${tono}`}
             >
               {ingreso ? "+" : "−"}
-              {formatoMoneda.format(Number(movimiento.monto) || 0)}
+              {formatoMoneda.format(monto)}
             </p>
           </section>
-          <dl className="grid gap-3 grid-cols-[minmax(0,1fr)] sm:grid-cols-2">
-            <div className="min-w-0 rounded-xl border border-border-line/40 p-3">
-              <dt className="flex items-center gap-2 text-xs text-slate-text">
-                <Tag
-                  className="h-4 w-4 text-emerald-primary"
-                  aria-hidden="true"
-                />
-                Categoría
-              </dt>
-              <dd className="mt-1 break-words text-sm font-medium text-bg-dark">
-                {movimiento.categoria || "Sin categoría"}
-              </dd>
-            </div>
-            <div className="min-w-0 rounded-xl border border-border-line/40 p-3">
-              <dt className="flex items-center gap-2 text-xs text-slate-text">
-                <Wallet
-                  className="h-4 w-4 text-emerald-primary"
-                  aria-hidden="true"
-                />
-                Bolsillo
-              </dt>
-              <dd className="mt-1 break-words text-sm font-medium text-bg-dark">
-                {movimiento.nombreBolsillo ||
-                  movimiento.bolsillo?.nombre ||
-                  "Sin bolsillo"}
-              </dd>
-            </div>
+
+          <dl className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
             <div className="min-w-0 rounded-xl border border-border-line/40 p-3">
               <dt className="flex items-center gap-2 text-xs text-slate-text">
                 <CalendarDays
@@ -111,101 +111,183 @@ export default function DetalleMovimientoModal({
                 {fechaMovimiento(movimiento.fecha)}
               </dd>
             </div>
+
             <div className="min-w-0 rounded-xl border border-border-line/40 p-3">
               <dt className="flex items-center gap-2 text-xs text-slate-text">
                 <CircleDollarSign
                   className="h-4 w-4 text-emerald-primary"
                   aria-hidden="true"
                 />
-                Origen
+                Valor
               </dt>
-              <dd className="mt-1 break-words text-sm font-medium text-bg-dark">
-                {movimiento.origenNombre || "No especificado"}
+              <dd className="mt-1 break-words text-sm font-medium text-bg-dark tabular-nums">
+                {formatoMoneda.format(monto)}
               </dd>
             </div>
+
+            <div className="min-w-0 rounded-xl border border-border-line/40 p-3">
+              <dt className="flex items-center gap-2 text-xs text-slate-text">
+                <Building2
+                  className="h-4 w-4 text-emerald-primary"
+                  aria-hidden="true"
+                />
+                Ámbito
+              </dt>
+              <dd className="mt-1 break-words text-sm font-medium capitalize text-bg-dark">
+                {movimiento.ambito || "No especificado"}
+              </dd>
+            </div>
+
             <div className="min-w-0 rounded-xl border border-border-line/40 p-3">
               <dt className="flex items-center gap-2 text-xs text-slate-text">
                 <Landmark
                   className="h-4 w-4 text-emerald-primary"
                   aria-hidden="true"
                 />
-                Entidad
+                Medio de pago
               </dt>
               <dd className="mt-1 break-words text-sm font-medium text-bg-dark">
-                {movimiento.entidad ||
-                  movimiento.remitente ||
-                  movimiento.origenNombre ||
-                  "No especificado"}
+                {medioPago || "No especificado"}
               </dd>
             </div>
+
             <div className="min-w-0 rounded-xl border border-border-line/40 p-3">
               <dt className="flex items-center gap-2 text-xs text-slate-text">
-                <CircleDollarSign
+                <Tag
                   className="h-4 w-4 text-emerald-primary"
                   aria-hidden="true"
                 />
-                Tipo
+                Categoría
               </dt>
               <dd className="mt-1 break-words text-sm font-medium text-bg-dark">
-                {tipo || "MOVIMIENTO"}
+                {movimiento.categoria || "Sin categoría"}
               </dd>
             </div>
+
+            <div className="min-w-0 rounded-xl border border-border-line/40 p-3">
+              <dt className="flex items-center gap-2 text-xs text-slate-text">
+                <UserCheck
+                  className="h-4 w-4 text-emerald-primary"
+                  aria-hidden="true"
+                />
+                Tercero
+              </dt>
+              <dd className="mt-1 break-words text-sm font-medium text-bg-dark">
+                {movimiento.tercero_nombre || "No especificado"}
+              </dd>
+            </div>
+
             <div className="min-w-0 rounded-xl border border-border-line/40 p-3 sm:col-span-2">
               <dt className="flex items-center gap-2 text-xs text-slate-text">
-                <CircleDollarSign
+                <FileText
                   className="h-4 w-4 text-emerald-primary"
                   aria-hidden="true"
                 />
-                Concepto
+                Descripción
               </dt>
               <dd className="mt-1 break-words text-sm font-medium text-bg-dark">
-                {movimiento.concepto || "Sin concepto"}
+                {descripcion || "Sin descripción"}
               </dd>
             </div>
-            <div className="min-w-0 rounded-xl border border-border-line/40 p-3">
-              <dt className="flex items-center gap-2 text-xs text-slate-text">
-                <Tag
-                  className="h-4 w-4 text-emerald-primary"
-                  aria-hidden="true"
-                />
-                Origen tipo
-              </dt>
-              <dd className="mt-1 break-words text-sm font-medium text-bg-dark">
-                {movimiento.origenTipo || "No especificado"}
-              </dd>
-            </div>
-            <div className="min-w-0 rounded-xl border border-border-line/40 p-3">
-              <dt className="flex items-center gap-2 text-xs text-slate-text">
-                <Tag
-                  className="h-4 w-4 text-emerald-primary"
-                  aria-hidden="true"
-                />
-                Monto
-              </dt>
-              <dd className="mt-1 break-words text-sm font-medium text-bg-dark tabular-nums">
-                {formatoMoneda.format(Number(movimiento.monto) || 0)}
-              </dd>
-            </div>
-            <div className="min-w-0 rounded-xl border border-border-line/40 p-3 sm:col-span-2">
-              <dt className="flex items-center gap-2 text-xs text-slate-text">
-                <Tag
-                  className="h-4 w-4 text-emerald-primary"
-                  aria-hidden="true"
-                />
-                Estado de revisión
-              </dt>
-              <dd className="mt-1 break-words text-sm font-medium text-bg-dark">
-                {movimiento.estadoRevision || "No especificado"}
-              </dd>
-            </div>
+
+            {movimiento.referencia && (
+              <div className="min-w-0 rounded-xl border border-border-line/40 p-3 sm:col-span-2">
+                <dt className="flex items-center gap-2 text-xs text-slate-text">
+                  <Receipt
+                    className="h-4 w-4 text-emerald-primary"
+                    aria-hidden="true"
+                  />
+                  Referencia / CUFE
+                </dt>
+                <dd className="mt-1 break-words text-sm font-medium text-bg-dark">
+                  {movimiento.referencia}
+                </dd>
+              </div>
+            )}
+
+            {(movimiento.tarifa_iva !== null &&
+              movimiento.tarifa_iva !== undefined) ||
+            (movimiento.retencion !== null &&
+              movimiento.retencion !== undefined) ? (
+              <>
+                <div className="min-w-0 rounded-xl border border-border-line/40 p-3">
+                  <dt className="text-xs text-slate-text">Tarifa IVA</dt>
+                  <dd className="mt-1 text-sm font-medium text-bg-dark tabular-nums">
+                    {movimiento.tarifa_iva !== null &&
+                    movimiento.tarifa_iva !== undefined
+                      ? `${movimiento.tarifa_iva}%`
+                      : "No aplica"}
+                  </dd>
+                </div>
+                <div className="min-w-0 rounded-xl border border-border-line/40 p-3">
+                  <dt className="text-xs text-slate-text">Retención</dt>
+                  <dd className="mt-1 text-sm font-medium text-bg-dark tabular-nums">
+                    {movimiento.retencion !== null &&
+                    movimiento.retencion !== undefined
+                      ? formatoMoneda.format(Number(movimiento.retencion) || 0)
+                      : "No aplica"}
+                  </dd>
+                </div>
+              </>
+            ) : null}
+
+            {movimiento.adjunto && (
+              <div className="min-w-0 rounded-xl border border-border-line/40 p-3 sm:col-span-2">
+                <dt className="flex items-center gap-2 text-xs text-slate-text">
+                  <Paperclip
+                    className="h-4 w-4 text-emerald-primary"
+                    aria-hidden="true"
+                  />
+                  Adjunto
+                </dt>
+                <dd className="mt-1 break-all text-sm font-medium text-bg-dark">
+                  {esUrlHttp(movimiento.adjunto) ? (
+                    <a
+                      href={movimiento.adjunto}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-emerald-primary underline hover:text-emerald-hover"
+                    >
+                      {movimiento.adjunto}
+                    </a>
+                  ) : (
+                    movimiento.adjunto
+                  )}
+                </dd>
+              </div>
+            )}
+
+            {movimiento.nota && (
+              <div className="min-w-0 rounded-xl border border-border-line/40 p-3 sm:col-span-2">
+                <dt className="flex items-center gap-2 text-xs text-slate-text">
+                  <StickyNote
+                    className="h-4 w-4 text-emerald-primary"
+                    aria-hidden="true"
+                  />
+                  Nota
+                </dt>
+                <dd className="mt-1 whitespace-pre-wrap break-words text-sm font-medium text-bg-dark">
+                  {movimiento.nota}
+                </dd>
+              </div>
+            )}
+
+            {nombreBolsillo && (
+              <div className="min-w-0 rounded-xl border border-border-line/40 p-3 sm:col-span-2">
+                <dt className="flex items-center gap-2 text-xs text-slate-text">
+                  <Wallet
+                    className="h-4 w-4 text-emerald-primary"
+                    aria-hidden="true"
+                  />
+                  Bolsillo
+                </dt>
+                <dd className="mt-1 break-words text-sm font-medium text-bg-dark">
+                  {nombreBolsillo}
+                </dd>
+              </div>
+            )}
           </dl>
 
-          {movimiento.descripcion && (
-            <p className="rounded-xl border border-border-line/40 p-3 text-sm text-slate-text">
-              <span className="font-medium text-bg-dark">Descripción: </span>
-              {movimiento.descripcion}
-            </p>
-          )}
           <footer className="flex items-center justify-end gap-2 border-t border-border-line/40 pt-4">
             <button
               type="button"

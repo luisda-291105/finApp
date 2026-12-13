@@ -15,6 +15,7 @@ import BolsillosContablesCondiciones from "../components/conditions/BolsillosCon
 import ModalBolsillo from "../components/modals/ModalBolsillo";
 import DetalleBolsilloModal from "../components/modals/DetalleBolsilloModal";
 import DetalleBalanceModal from "../components/modals/DetalleBalanceModal";
+import DetalleTipoMovimientoModal from "../components/modals/DetalleTipoMovimientoModal";
 import DetalleMovimientoModal from "../components/modals/DetalleMovimientoModal";
 import ModalCrearMovimientoContable from "../components/modals/ModalCrearMovimientoContable";
 import ModalMovimientosPorRevisar from "../components/modals/ModalMovimientosPorRevisar";
@@ -40,6 +41,7 @@ export default function ContabilidadPage() {
   const [bolsilloDetalle, setBolsilloDetalle] = useState(null);
   const [movimientoDetalle, setMovimientoDetalle] = useState(null);
   const [balanceAbierto, setBalanceAbierto] = useState(false);
+  const [tipoMovimientoDetalle, setTipoMovimientoDetalle] = useState(null);
   const [bandejaRevisionAbierta, setBandejaRevisionAbierta] = useState(false);
   const [recargaRevision, setRecargaRevision] = useState(0);
   const [movimientoEliminadoBandeja, setMovimientoEliminadoBandeja] = useState(null);
@@ -74,6 +76,8 @@ export default function ContabilidadPage() {
     setRespuesta,
     bolsillos,
     tarjetas,
+    terceros,
+    registrarTercero,
     cargandoBolsillos,
     errorBolsillos,
     modalBolsillo,
@@ -90,6 +94,7 @@ export default function ContabilidadPage() {
 
   const sincronizacionHechaRef = useRef(false);
   const disparadorBalanceRef = useRef(null);
+  const disparadorTipoDetalleRef = useRef(null);
   const recargarMovimientosRef = useRef(recargarMovimientos);
   recargarMovimientosRef.current = recargarMovimientos;
   const [sincronizandoApodos, setSincronizandoApodos] = useState(false);
@@ -237,6 +242,11 @@ export default function ContabilidadPage() {
     abrirModalBolsillo("crear", null, evento);
   };
   const abrirDetalleBolsillo = (bolsillo, evento) => {
+    if (!bolsillo?.idBolsillo) {
+      disparadorTipoDetalleRef.current = evento.currentTarget;
+      setTipoMovimientoDetalle(String(bolsillo?.tipo || "").toUpperCase());
+      return;
+    }
     disparadorBolsilloRef.current = evento.currentTarget;
     setBolsilloDetalle(bolsillo);
   };
@@ -372,6 +382,11 @@ export default function ContabilidadPage() {
         triggerRef={disparadorBalanceRef}
         alCerrar={() => setBalanceAbierto(false)}
       />
+      <DetalleTipoMovimientoModal
+        tipo={tipoMovimientoDetalle}
+        triggerRef={disparadorTipoDetalleRef}
+        alCerrar={() => setTipoMovimientoDetalle(null)}
+      />
       <DetalleMovimientoModal
         movimiento={movimientoDetalle}
         triggerRef={disparadorMovimientoRef}
@@ -392,6 +407,8 @@ export default function ContabilidadPage() {
         movimiento={movimientoEditando}
         bolsillos={bolsillosMovimiento}
         tarjetas={tarjetas}
+        terceros={terceros}
+        alCrearTercero={registrarTercero}
         triggerRef={disparadorMovimientoRef}
         alCerrar={() => {
           setCrearMovimientoAbierto(false);
@@ -427,7 +444,9 @@ export default function ContabilidadPage() {
         <p className="mb-4 text-sm text-slate-text">
           ¿Eliminar el movimiento{" "}
           <strong className="text-bg-dark">
-            {movimientoEliminando?.concepto || movimientoEliminando?.categoria}
+            {movimientoEliminando?.descripcion ||
+              movimientoEliminando?.concepto ||
+              movimientoEliminando?.categoria}
           </strong>
           ?{" "}
           {referenciaGmailMovimiento(movimientoEliminando)

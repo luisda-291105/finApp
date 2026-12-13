@@ -10,26 +10,33 @@ import {
 export default function MovimientoItem({ movimiento, onDetalle }) {
   const tipo = String(movimiento.tipo || "").toUpperCase();
   const ingreso = tipo === "INGRESO";
+  const esBolsillo = tipo === "BOLSILLO" || tipo === "AHORRO";
   const IconoMovimiento = ingreso
     ? ArrowUpRight
-    : tipo === "AHORRO"
+    : esBolsillo
       ? PiggyBank
       : ArrowDownRight;
   const tono = ingreso
     ? "text-emerald-primary"
-    : tipo === "AHORRO"
+    : esBolsillo
       ? "text-cat-income"
       : tipo === "GASTO" || tipo === "TRANSFERENCIA"
         ? "text-cat-expense"
         : "text-slate-text";
   const titulo = nombreMovimiento(movimiento);
-  const monto = Number(movimiento.monto) || 0;
+  const monto = Number(movimiento.valor ?? movimiento.monto) || 0;
   const fechaTexto = fechaMovimiento(movimiento.fecha);
   const entidad = entidadMovimiento(movimiento);
-  const contexto = [movimiento.nombreBolsillo, movimiento.categoria]
+  const contexto = [
+    movimiento.ambito,
+    movimiento.nombreBolsillo,
+    movimiento.categoria,
+  ]
     .filter(Boolean)
     .join(" · ");
-  const fechaLinea = [fechaTexto, entidad].filter(Boolean).join(" · ");
+  const fechaLinea = [fechaTexto, entidad, movimiento.referencia]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <li className="py-3">
@@ -41,9 +48,9 @@ export default function MovimientoItem({ movimiento, onDetalle }) {
       >
         <div className="flex min-w-0 items-center gap-3">
           <span
-            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-bg-cream ${tono}`}
+            className={`resumen-valor flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-bg-cream ${tono}`}
           >
-            <IconoMovimiento className="h-5 w-5" aria-hidden="true" />
+            <IconoMovimiento className="resumen-valor h-5 w-5" aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate font-semibold text-bg-dark">
@@ -62,11 +69,13 @@ export default function MovimientoItem({ movimiento, onDetalle }) {
           </div>
         </div>
         <div className="flex items-center justify-between gap-3 pl-[52px] sm:justify-end sm:pl-0">
-          <span className="hidden rounded-full bg-bg-cream px-2.5 py-1 text-xs font-medium text-slate-text sm:inline-flex">
+          <span
+            className={`resumen-valor hidden rounded-full bg-bg-cream px-2.5 py-1 text-xs font-medium sm:inline-flex ${tono}`}
+          >
             {tipo}
           </span>
           <span
-            className={`min-w-0 whitespace-nowrap text-right font-medium tabular-nums ${tono}`}
+            className={`resumen-valor min-w-0 whitespace-nowrap text-right font-medium tabular-nums ${tono}`}
           >
             {ingreso ? "+" : "−"}
             {formatoMoneda.format(monto)}

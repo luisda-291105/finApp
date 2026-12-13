@@ -6,7 +6,9 @@ import { useMesActual } from "../hooks/useMesActual";
 const MovimientosBolsilloContext = createContext(null);
 
 const listaDe = (respuesta) =>
-  Array.isArray(respuesta) ? respuesta : respuesta?.data || respuesta?.content || [];
+  Array.isArray(respuesta)
+    ? respuesta
+    : respuesta?.datos || respuesta?.data || respuesta?.content || [];
 
 export function perteneceAlBolsillo(movimiento, bolsillo) {
   const id = (valor) => String(valor ?? "");

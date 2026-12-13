@@ -1,25 +1,35 @@
 /**
- * @uso        Modal para registrar un movimiento en un bolsillo
- * @funciones  ModalCrearMovimientoContable({ abierto, bolsillos, triggerRef, alCerrar, alGuardar })
- * @datos      Bolsillo, tipo, fecha, monto, categoría, concepto y origen del dinero del movimiento
+ * @uso        Modal para registrar o editar un movimiento contable manualmente
+ * @funciones  ModalCrearMovimientoContable({ abierto, modo, movimiento, bolsillos, tarjetas, terceros, triggerRef, alCerrar, alGuardar })
+ * @datos      Fecha, valor sin signo, tipo (ingreso/gasto/bolsillo), ámbito (personal/negocio), descripción y campos opcionales
  * @eventos    Submit del formulario y cierre por Escape, botón, clic exterior o deslizar
- * @estados    valores, respuesta, ocupado
- * @usadoPor   PaginaDashboardContabilidad
+ * @estados    valores, respuesta, ocupado, categoriaPersonalizada
+ * @usadoPor   ContabilidadPage, TarjetasPage
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import FocusTrap from "focus-trap-react";
-import { BotonCerrar, SelectorFecha } from "../../../../components/ui";
+import { Check } from "lucide-react";
+import {
+  BotonCerrar,
+  SelectorFecha,
+  SelectorMedioPago,
+} from "../../../../components/ui";
 import RespuestaMovimiento from "../feedback/RespuestaMovimiento";
 import { useCierreConEsc } from "../../../../hooks/useCierreConEsc";
 import { useDeslizarParaCerrar } from "../../../../hooks/useDeslizarParaCerrar";
 import { useRetornoDeFoco } from "../../../../hooks/useRetornoDeFoco";
-import {
-  agruparEntradaPesos,
-  desagruparPesos,
-  formatearPesos,
-  parsearPesos,
-} from "../../../../utils/formatoPesos";
-import { esBolsilloClasificable, esBolsilloFijo } from "../../utils/contabilidadHelpers";
+import useCatalogoMediosPago from "../../hooks/useCatalogoMediosPago";
+
+const TIPOS_MOVIMIENTO = [
+  { valor: "ingreso", etiqueta: "Ingreso" },
+  { valor: "gasto", etiqueta: "Gasto" },
+  { valor: "bolsillo", etiqueta: "Bolsillo" },
+];
+
+const AMBITOS_MOVIMIENTO = [
+  { valor: "personal", etiqueta: "Personal" },
+  { valor: "negocio", etiqueta: "Negocio" },
+];
 
 const CATEGORIAS_MOVIMIENTO = [
   "Alimentación",
@@ -30,7 +40,12 @@ const CATEGORIAS_MOVIMIENTO = [
   "Salud",
   "Educación",
   "Hogar",
+  "Nómina",
+  "Ventas",
+  "Impuestos",
+  "Proveedores",
 ];
+
 const CATEGORIA_PERSONALIZADA = "__PERSONALIZADA__";
 const CLAVE_CATEGORIAS_PERSONALIZADAS = "finapp.contabilidad.categorias-personalizadas";
 
@@ -52,16 +67,87 @@ function fechaLocal() {
   return `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}-${String(hoy.getDate()).padStart(2, "0")}`;
 }
 
+/** Mantiene solo dígitos positivos sin signo y agrupa miles con punto. */
+function agruparEnteroSinSigno(valor) {
+  const digitos = String(valor ?? "").replace(/\D/g, "");
+  if (!digitos) return "";
+  const sinCeros = digitos.replace(/^0+(?=\d)/, "");
+  return sinCeros.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+/** Convierte texto agrupado (ej. «120.000») a entero positivo o null. */
+function parsearEnteroSinSigno(valor) {
+  const texto = String(valor ?? "").trim();
+  if (!texto || /[+-]/.test(texto)) return null;
+  const digitos = texto.replace(/\./g, "").replace(/\s/g, "");
+  if (!/^\d+$/.test(digitos)) return null;
+  const numero = Number(digitos);
+  return Number.isSafeInteger(numero) ? numero : null;
+}
+
+function normalizarTipoInicial(tipo) {
+  const limpio = String(tipo ?? "").trim().toLowerCase();
+  if (limpio === "ingreso" || limpio === "gasto" || limpio === "bolsillo") {
+    return limpio;
+  }
+  if (limpio === "ahorro") return "bolsillo";
+  if (limpio === "transferencia") return "gasto";
+  return "";
+}
+
+function normalizarAmbitoInicial(ambito) {
+  const limpio = String(ambito ?? "").trim().toLowerCase();
+  if (limpio === "personal" || limpio === "negocio") return limpio;
+  return "";
+}
+
 function valoresIniciales() {
   return {
-    idBolsillo: "",
     fecha: fechaLocal(),
-    monto: "",
+    valor: "",
+    tipo: "",
+    ambito: "",
+    descripcion: "",
+    medio_pago: "",
     categoria: "",
-    concepto: "",
-    origenTipo: "",
-    origenId: "",
-    origenNombre: "",
+    referencia: "",
+    tercero_id: "",
+    tarifa_iva: "",
+    retencion: "",
+    adjunto: "",
+    nota: "",
+  };
+}
+
+function valoresDesdeMovimiento(movimiento) {
+  const valorBase = movimiento?.valor ?? movimiento?.monto ?? "";
+  const valorEntero =
+    valorBase === "" || valorBase === null || valorBase === undefined
+      ? ""
+      : agruparEnteroSinSigno(Math.round(Math.abs(Number(valorBase) || 0)));
+  const retencionBase = movimiento?.retencion;
+  const retencionTexto =
+    retencionBase === null || retencionBase === undefined || retencionBase === ""
+      ? ""
+      : agruparEnteroSinSigno(Math.round(Math.abs(Number(retencionBase) || 0)));
+
+  return {
+    fecha: movimiento?.fecha || fechaLocal(),
+    valor: valorEntero,
+    tipo: normalizarTipoInicial(movimiento?.tipo),
+    ambito: normalizarAmbitoInicial(movimiento?.ambito),
+    descripcion: movimiento?.descripcion ?? movimiento?.concepto ?? "",
+    medio_pago: movimiento?.medio_pago ?? movimiento?.origenNombre ?? "",
+    categoria: movimiento?.categoria ?? "",
+    referencia: movimiento?.referencia ?? "",
+    tercero_id: movimiento?.tercero_id ?? "",
+    tarifa_iva:
+      movimiento?.tarifa_iva !== null && movimiento?.tarifa_iva !== undefined
+        ? String(movimiento.tarifa_iva)
+        : "",
+    retencion: retencionTexto,
+    adjunto: movimiento?.adjunto ?? "",
+    nota: movimiento?.nota ?? "",
   };
 }
 
@@ -72,14 +158,7 @@ const opcionesTrampa = (ref) => ({
   returnFocusOnDeactivate: false,
 });
 
-/** Pregunta de origen según el tipo: un ingreso recibe dinero, los demás tipos lo entregan. */
-function etiquetaOrigen(tipo) {
-  return String(tipo).toUpperCase() === "INGRESO"
-    ? "¿De dónde llegó el dinero?"
-    : "¿De dónde salió el dinero?";
-}
-
-/** Permite crear movimientos asociados a un bolsillo y registrar su fuente de dinero. */
+/** Permite registrar manualmente movimientos contables con campos personales o de negocio. */
 export default function ModalCrearMovimientoContable({
   abierto,
   modo = "crear",
@@ -87,6 +166,9 @@ export default function ModalCrearMovimientoContable({
   valoresPredeterminados = null,
   bolsillos = [],
   tarjetas = [],
+  terceros = [],
+  contactos = [],
+  alCrearTercero,
   triggerRef,
   alCerrar,
   alGuardar,
@@ -95,47 +177,47 @@ export default function ModalCrearMovimientoContable({
   const [valores, setValores] = useState(() => valoresIniciales());
   const [respuesta, setRespuesta] = useState(null);
   const [ocupado, setOcupado] = useState(false);
+  const [busquedaTercero, setBusquedaTercero] = useState("");
+  const [listaTercerosAbierta, setListaTercerosAbierta] = useState(false);
+  const [registroTerceroAbierto, setRegistroTerceroAbierto] = useState(false);
+  const [guardandoTercero, setGuardandoTercero] = useState(false);
+  const [errorTercero, setErrorTercero] = useState("");
+  const [terceroNuevo, setTerceroNuevo] = useState({
+    nombre: "",
+    tipo_documento: "",
+    numero_documento: "",
+    digito_verificacion: "",
+    tipo: "",
+    correo: "",
+    telefono: "",
+    direccion: "",
+  });
   const [categoriaPersonalizada, setCategoriaPersonalizada] = useState(false);
   const [categoriasPersonalizadas, setCategoriasPersonalizadas] = useState(
     leerCategoriasPersonalizadas,
   );
+  const { mediosPago, agregarMedioPago } = useCatalogoMediosPago();
 
   useEffect(() => {
-    if (abierto) {
-      setValores(
-        modo === "editar" && movimiento
-          ? {
-              idBolsillo:
-                movimiento.estadoRevision === "POR_REVISAR"
-                  ? ""
-                  : movimiento.idBolsillo || "",
-              fecha: movimiento.fecha || fechaLocal(),
-              monto: formatearPesos(movimiento.monto ?? ""),
-              categoria: movimiento.categoria || "",
-              concepto: movimiento.concepto || "",
-              origenTipo:
-                movimiento.origenTipo ||
-                (String(movimiento.tipo).toUpperCase() === "INGRESO"
-                  ? ""
-                  : "EFECTIVO"),
-              origenId: movimiento.origenId || "",
-              origenNombre: movimiento.origenNombre || "",
-            }
-          : { ...valoresIniciales(), ...(valoresPredeterminados || {}) },
-      );
-      const categoriaActual =
-        modo === "editar" && movimiento
-          ? movimiento.categoria || ""
-          : valoresPredeterminados?.categoria || "";
-      setCategoriaPersonalizada(
-        Boolean(categoriaActual) &&
-          !CATEGORIAS_MOVIMIENTO.includes(categoriaActual) &&
-          !categoriasPersonalizadas.includes(categoriaActual),
-      );
-      setRespuesta(null);
-      setOcupado(false);
-    }
-  }, [abierto, modo, movimiento?.idMovimiento]);
+    if (!abierto) return;
+    const iniciales =
+      modo === "editar" && movimiento
+        ? valoresDesdeMovimiento(movimiento)
+        : { ...valoresIniciales(), ...(valoresPredeterminados || {}) };
+    setValores(iniciales);
+    const categoriaActual = iniciales.categoria || "";
+    setCategoriaPersonalizada(
+      Boolean(categoriaActual) &&
+        !CATEGORIAS_MOVIMIENTO.includes(categoriaActual) &&
+        !categoriasPersonalizadas.includes(categoriaActual),
+    );
+    setRespuesta(null);
+    setOcupado(false);
+    setBusquedaTercero("");
+    setListaTercerosAbierta(false);
+    setRegistroTerceroAbierto(false);
+    setErrorTercero("");
+  }, [abierto, modo, movimiento?.idMovimiento, movimiento?.id]);
 
   useCierreConEsc({
     activo: abierto,
@@ -149,6 +231,53 @@ export default function ModalCrearMovimientoContable({
   });
   useRetornoDeFoco({ activo: abierto, triggerRef });
 
+  const tercerosFuente = terceros.length ? terceros : contactos;
+  const tercerosOrdenados = useMemo(
+    () =>
+      [...tercerosFuente]
+        .map((tercero) => ({
+          id: String(
+            tercero?.idTercero ??
+              tercero?.id ??
+              tercero?.idContacto ??
+              tercero?.id_contacto ??
+              "",
+          ).trim(),
+          nombre: String(tercero?.nombre || "").trim(),
+          tipoDocumento: String(
+            tercero?.tipoDocumento || tercero?.tipo_documento || "",
+          ).trim(),
+          numeroDocumento: String(
+            tercero?.numeroDocumento || tercero?.numero_documento || "",
+          ).trim(),
+          digitoVerificacion: String(
+            tercero?.digitoVerificacion ?? tercero?.digito_verificacion ?? "",
+          ).trim(),
+          correo: String(tercero?.correo || "").trim(),
+          telefono: String(tercero?.telefono || "").trim(),
+          direccion: String(tercero?.direccion || "").trim(),
+        }))
+        .filter((tercero) => tercero.id && tercero.nombre)
+        .sort((a, b) => a.nombre.localeCompare(b.nombre, "es")),
+    [tercerosFuente],
+  );
+  const busquedaTerceroNormalizada = busquedaTercero.trim().toLocaleLowerCase("es");
+  const tercerosFiltrados = tercerosOrdenados.filter((tercero) =>
+    [
+      tercero.nombre,
+      tercero.numeroDocumento,
+      tercero.correo,
+      tercero.direccion,
+      tercero.telefono,
+    ]
+      .join(" ")
+      .toLocaleLowerCase("es")
+      .includes(busquedaTerceroNormalizada),
+  );
+  const terceroSeleccionado = tercerosOrdenados.find(
+    (tercero) => tercero.id === String(valores.tercero_id),
+  );
+
   if (!abierto) return null;
 
   const cambiar = (campo, valor) => {
@@ -156,67 +285,246 @@ export default function ModalCrearMovimientoContable({
     setRespuesta(null);
   };
 
+  const cerrar = () => {
+    if (!ocupado) alCerrar();
+  };
+
+  const seleccionarTercero = (tercero) => {
+    cambiar("tercero_id", tercero ? tercero.id : "");
+    setBusquedaTercero(
+      tercero
+        ? [tercero.nombre, tercero.numeroDocumento].filter(Boolean).join(" · ")
+        : "",
+    );
+    setListaTercerosAbierta(false);
+    setRegistroTerceroAbierto(false);
+    setErrorTercero("");
+  };
+
+  const abrirRegistroTercero = () => {
+    const consulta = busquedaTercero.trim();
+    const esDocumento = /^\d[\d.\-\s]*$/.test(consulta);
+    const documentoEscrito = esDocumento
+      ? consulta.replace(/[.\-\s]/g, "")
+      : "";
+    cambiar("tercero_id", "");
+    setTerceroNuevo({
+      nombre: !esDocumento && !consulta.includes("@") ? consulta : "",
+      tipo_documento: "",
+      numero_documento: documentoEscrito,
+      digito_verificacion: "",
+      tipo: "",
+      correo: consulta.includes("@") ? consulta : "",
+      telefono: "",
+      direccion: "",
+    });
+    setListaTercerosAbierta(false);
+    setRegistroTerceroAbierto(true);
+    setErrorTercero("");
+  };
+
+  const cambiarDatoTercero = (campo, valor) => {
+    setTerceroNuevo((actual) => ({ ...actual, [campo]: valor }));
+    setErrorTercero("");
+  };
+
+  const guardarTerceroNuevo = async () => {
+    const datos = {
+      ...terceroNuevo,
+      nombre: terceroNuevo.nombre.trim(),
+      numero_documento: terceroNuevo.numero_documento
+        .replace(/[.\-\s]/g, "")
+        .toUpperCase(),
+      digito_verificacion:
+        terceroNuevo.tipo_documento === "nit" && terceroNuevo.digito_verificacion !== ""
+          ? Number(terceroNuevo.digito_verificacion)
+          : null,
+      correo: terceroNuevo.correo.trim() || null,
+      telefono: terceroNuevo.telefono.trim() || null,
+      direccion: terceroNuevo.direccion.trim() || null,
+      regimen: null,
+    };
+    if (!datos.nombre || !datos.tipo_documento || !datos.numero_documento || !datos.tipo) {
+      setErrorTercero("Completa nombre, tipo de documento, documento y tipo de tercero.");
+      return;
+    }
+    if (!alCrearTercero) {
+      setErrorTercero("No está disponible el registro de terceros en esta pantalla.");
+      return;
+    }
+    setGuardandoTercero(true);
+    setErrorTercero("");
+    try {
+      const creado = await alCrearTercero(datos);
+      const id = String(creado?.idTercero ?? creado?.id ?? "");
+      if (!id) throw new Error("No se recibió el identificador del tercero.");
+      const tercero = {
+        ...creado,
+        idTercero: id,
+        id,
+        nombre: creado.nombre || datos.nombre,
+        numero_documento: creado.numero_documento || datos.numero_documento,
+        numeroDocumento: creado.numeroDocumento || datos.numero_documento,
+        tipo_documento: creado.tipo_documento || datos.tipo_documento,
+        tipoDocumento: creado.tipoDocumento || datos.tipo_documento,
+        digito_verificacion: creado.digito_verificacion ?? datos.digito_verificacion,
+        digitoVerificacion: creado.digitoVerificacion ?? datos.digito_verificacion,
+        correo: creado.correo ?? datos.correo,
+        telefono: creado.telefono ?? datos.telefono,
+        direccion: creado.direccion ?? datos.direccion,
+      };
+      seleccionarTercero({
+        ...tercero,
+        numeroDocumento: String(tercero.numeroDocumento || ""),
+      });
+      setTerceroNuevo({
+        nombre: "",
+        tipo_documento: "",
+        numero_documento: "",
+        digito_verificacion: "",
+        tipo: "",
+        correo: "",
+        telefono: "",
+        direccion: "",
+      });
+    } catch (fallo) {
+      setErrorTercero(fallo?.message || "No se pudo registrar el tercero.");
+    } finally {
+      setGuardandoTercero(false);
+    }
+  };
+
   const enviar = async (evento) => {
     evento.preventDefault();
-    const bolsilloSeleccionado = bolsillos.find(
-      (item) => item.idBolsillo === valores.idBolsillo,
-    );
-    const tipo = bolsilloSeleccionado?.tipo || "";
-    const requiereOrigen = Boolean(tipo);
-    const requeridos = [
-      "idBolsillo",
-      "fecha",
-      "monto",
-      "categoria",
-      ...(requiereOrigen ? ["origenTipo"] : []),
-    ];
-    const faltante = requeridos.find(
-      (campo) => !String(valores[campo] ?? "").trim(),
-    );
-    const monto = parsearPesos(valores.monto);
+    const fecha = String(valores.fecha ?? "").trim();
+    const valor = parsearEnteroSinSigno(valores.valor);
+    const descripcion = String(valores.descripcion ?? "").trim();
+    const tipo = normalizarTipoInicial(valores.tipo);
+    const ambito = normalizarAmbitoInicial(valores.ambito);
 
-    if (faltante || !Number.isFinite(monto) || monto <= 0) {
+    if (!fecha) {
       setRespuesta({
         tipo: "error",
-        campo: faltante || "monto",
-        mensaje: faltante
-          ? "Completa todos los campos requeridos."
-          : "El monto debe ser mayor que cero.",
+        campo: "fecha",
+        mensaje: "Selecciona la fecha del movimiento.",
       });
-      const campoFoco =
-        faltante === "idBolsillo"
-          ? "bolsillo"
-          : faltante === "origenTipo"
-            ? "origen-tipo"
-            : faltante || "monto";
-      document.getElementById(`nuevo-movimiento-${campoFoco}`)?.focus();
+      document.getElementById("nuevo-movimiento-fecha")?.focus();
       return;
     }
 
+    if (valor === null || valor <= 0) {
+      setRespuesta({
+        tipo: "error",
+        campo: "valor",
+        mensaje: "Escribe el valor como una cantidad positiva sin signo.",
+      });
+      document.getElementById("nuevo-movimiento-valor")?.focus();
+      return;
+    }
+
+    if (!["ingreso", "gasto", "bolsillo"].includes(tipo)) {
+      setRespuesta({
+        tipo: "error",
+        campo: "tipo",
+        mensaje: "Selecciona el tipo de movimiento (ingreso, gasto o bolsillo).",
+      });
+      document.getElementById("nuevo-movimiento-tipo-ingreso")?.focus();
+      return;
+    }
+
+    if (!["personal", "negocio"].includes(ambito)) {
+      setRespuesta({
+        tipo: "error",
+        campo: "ambito",
+        mensaje: "Selecciona el ámbito del movimiento (personal o negocio).",
+      });
+      document.getElementById("nuevo-movimiento-ambito-personal")?.focus();
+      return;
+    }
+
+    if (!descripcion) {
+      setRespuesta({
+        tipo: "error",
+        campo: "descripcion",
+        mensaje: "Escribe una descripción corta para el movimiento.",
+      });
+      document.getElementById("nuevo-movimiento-descripcion")?.focus();
+      return;
+    }
+
+    let tarifaIvaNumero = null;
+    const tarifaTexto = String(valores.tarifa_iva ?? "").trim().replace(",", ".");
+    if (tarifaTexto !== "") {
+      const parsed = Number(tarifaTexto);
+      if (!Number.isFinite(parsed) || parsed < 0 || parsed > 100) {
+        setRespuesta({
+          tipo: "error",
+          campo: "tarifa_iva",
+          mensaje: "La tarifa de IVA debe estar entre 0% y 100%.",
+        });
+        document.getElementById("nuevo-movimiento-tarifa-iva")?.focus();
+        return;
+      }
+      tarifaIvaNumero = Math.round(parsed * 100) / 100;
+    }
+
+    let retencionNumero = null;
+    if (String(valores.retencion ?? "").trim() !== "") {
+      const parsedRetencion = parsearEnteroSinSigno(valores.retencion);
+      if (parsedRetencion === null || parsedRetencion < 0) {
+        setRespuesta({
+          tipo: "error",
+          campo: "retencion",
+          mensaje: "La retención debe ser una cantidad positiva sin signo.",
+        });
+        document.getElementById("nuevo-movimiento-retencion")?.focus();
+        return;
+      }
+      retencionNumero = parsedRetencion;
+    }
+
+    const adjunto = String(valores.adjunto ?? "").trim();
+    if (adjunto && (adjunto.includes("://") || /^(javascript|data):/i.test(adjunto))) {
+      try {
+        const url = new URL(adjunto);
+        if (!["http:", "https:"].includes(url.protocol)) {
+          throw new Error("Protocolo no permitido");
+        }
+      } catch {
+        setRespuesta({
+          tipo: "error",
+          campo: "adjunto",
+          mensaje: "Si ingresas un enlace en adjunto, usa una URL HTTP o HTTPS válida.",
+        });
+        document.getElementById("nuevo-movimiento-adjunto")?.focus();
+        return;
+      }
+    }
+
+    const categoria = String(valores.categoria ?? "").trim();
     setOcupado(true);
     setRespuesta(null);
     try {
-      const categoria = valores.categoria.trim();
       await alGuardar?.({
-        ...valores,
+        fecha,
+        valor,
         tipo,
-        origenNombre:
-          valores.origenTipo === "GMAIL"
-            ? valores.origenNombre || "Cuenta Gmail"
-            : valores.origenTipo === "BOLSILLO"
-              ? bolsillos.find((item) => item.idBolsillo === valores.origenId)
-                  ?.nombre || ""
-              : valores.origenTipo === "CUENTA"
-                ? tarjetas.find((item) => item.idTarjeta === valores.origenId)
-                    ?.entidad || "Cuenta"
-                : valores.origenTipo === "EFECTIVO"
-                  ? "Efectivo"
-                  : "",
-        monto,
-        categoria,
-        concepto: valores.concepto.trim(),
+        ambito,
+        descripcion,
+        medio_pago: String(valores.medio_pago ?? "").trim() || null,
+        categoria: categoria || null,
+        referencia: String(valores.referencia ?? "").trim() || null,
+        tercero_id: String(valores.tercero_id ?? "").trim() || null,
+        tarifa_iva: tarifaIvaNumero,
+        retencion: retencionNumero,
+        adjunto: adjunto || null,
+        nota: String(valores.nota ?? "").trim() || null,
       });
-      if (categoriaPersonalizada && !CATEGORIAS_MOVIMIENTO.includes(categoria)) {
+      if (
+        categoria &&
+        categoriaPersonalizada &&
+        !CATEGORIAS_MOVIMIENTO.includes(categoria)
+      ) {
         const actualizadas = [...new Set([...categoriasPersonalizadas, categoria])];
         setCategoriasPersonalizadas(actualizadas);
         try {
@@ -225,7 +533,7 @@ export default function ModalCrearMovimientoContable({
             JSON.stringify(actualizadas),
           );
         } catch {
-          // El movimiento ya quedó guardado; la memoria de categorías es opcional.
+          // La memoria de categorías personalizadas es opcional.
         }
       }
       alCerrar();
@@ -239,28 +547,6 @@ export default function ModalCrearMovimientoContable({
     }
   };
 
-  const cerrar = () => {
-    if (!ocupado) alCerrar();
-  };
-  const bolsillosDestino = bolsillos.filter(esBolsilloClasificable);
-  const bolsilloSeleccionado = bolsillosDestino.find(
-    (item) => item.idBolsillo === valores.idBolsillo,
-  );
-  const tipoSeleccionado = bolsilloSeleccionado?.tipo || "";
-  const requiereOrigen = Boolean(tipoSeleccionado);
-  const origenRequiereDetalle =
-    valores.origenTipo === "BOLSILLO" || valores.origenTipo === "CUENTA";
-  const bolsillosOrigen = bolsillos.filter((item) => {
-    const tipo = String(item.tipo || "").toUpperCase();
-    return (
-      item.estado !== false &&
-      (tipo === "INGRESO" ||
-        (tipo === "AHORRO" &&
-          (Number(item.saldoDisponible) > 0 ||
-            item.idBolsillo === movimiento?.origenId)))
-    );
-  });
-
   return (
     <div
       className="modal-overlay-dashboard z-[100] flex items-end justify-center bg-bg-dark/70 p-0 sm:items-center sm:p-4"
@@ -273,7 +559,7 @@ export default function ModalCrearMovimientoContable({
           aria-modal="true"
           aria-labelledby="crear-movimiento-titulo"
           tabIndex={-1}
-          className="glass-surface modal-sheet-mobile relative mb-[var(--bottom-nav-alto)] max-h-[85dvh] w-full max-w-lg overflow-y-auto rounded-t-[1.75rem] border border-border-line/30 bg-bg-cream/95 p-6 text-bg-dark shadow-xl outline-none sm:mb-0 sm:max-h-[90vh] sm:rounded-3xl"
+          className="glass-surface modal-sheet-mobile relative mb-[var(--bottom-nav-alto)] max-h-[85dvh] w-full max-w-2xl overflow-y-auto rounded-t-[1.75rem] border border-border-line/30 bg-bg-cream/95 p-6 text-bg-dark shadow-xl outline-none sm:mb-0 sm:max-h-[90vh] sm:rounded-3xl"
         >
           <header className="mb-5 flex items-start justify-between gap-4">
             <div>
@@ -287,7 +573,7 @@ export default function ModalCrearMovimientoContable({
                 {modo === "editar" ? "Editar movimiento" : "Nuevo movimiento"}
               </h2>
               <p className="mt-1 text-sm text-slate-text">
-                El tipo de movimiento se toma del bolsillo seleccionado.
+                Registra manualmente ingresos, gastos o movimientos de bolsillo.
               </p>
             </div>
             <BotonCerrar
@@ -297,50 +583,8 @@ export default function ModalCrearMovimientoContable({
             />
           </header>
 
-          <form onSubmit={enviar} className="space-y-4">
-            <div className="space-y-4">
-              <div>
-                <label
-                  className="mb-1 block text-sm font-medium"
-                  htmlFor="nuevo-movimiento-bolsillo"
-                >
-                  Bolsillo
-                </label>
-                <select
-                  id="nuevo-movimiento-bolsillo"
-                  required
-                  value={valores.idBolsillo}
-                  onChange={(evento) => {
-                    cambiar("idBolsillo", evento.target.value);
-                    if (!(
-                      modo === "editar" && movimiento?.origenTipo === "GMAIL"
-                    )) {
-                      cambiar("origenTipo", "");
-                      cambiar("origenId", "");
-                    }
-                  }}
-                  className="min-h-11 w-full rounded-xl border border-border-line bg-white px-3"
-                >
-                  <option value="" disabled>
-                    Selecciona un bolsillo
-                  </option>
-                  {bolsillosDestino.map((bolsillo) => (
-                    <option
-                      key={bolsillo.idBolsillo}
-                      value={bolsillo.idBolsillo}
-                    >
-                      {bolsillo.nombre} · {bolsillo.tipo}
-                      {esBolsilloFijo(bolsillo) ? " · Fijo" : ""}
-                      {bolsillo.estado === false ? " · Inactivo" : ""}
-                    </option>
-                  ))}
-                </select>
-                {tipoSeleccionado && (
-                  <p className="mt-1 text-xs text-slate-text">
-                    Tipo de movimiento: {tipoSeleccionado}
-                  </p>
-                )}
-              </div>
+          <form onSubmit={enviar} noValidate className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label
                   className="block text-sm font-medium"
@@ -354,172 +598,533 @@ export default function ModalCrearMovimientoContable({
                   onChange={(valor) => cambiar("fecha", valor)}
                 />
               </div>
+
               <label
                 className="block text-sm font-medium"
-                htmlFor="nuevo-movimiento-monto"
+                htmlFor="nuevo-movimiento-valor"
               >
-                Monto (COP)
+                Valor (COP)
                 <input
-                  id="nuevo-movimiento-monto"
+                  id="nuevo-movimiento-valor"
                   required
                   type="text"
-                  inputMode="decimal"
-                  placeholder="12.000,00"
-                  value={valores.monto}
-                  onFocus={() =>
-                    cambiar("monto", desagruparPesos(valores.monto))
-                  }
+                  inputMode="numeric"
+                  placeholder="Ej. 150.000"
+                  value={valores.valor}
                   onChange={(evento) =>
-                    cambiar("monto", agruparEntradaPesos(evento.target.value))
+                    cambiar("valor", agruparEnteroSinSigno(evento.target.value))
                   }
-                  onBlur={() => {
-                    const numero = parsearPesos(valores.monto);
-                    cambiar(
-                      "monto",
-                      numero === null ? valores.monto : formatearPesos(numero),
-                    );
-                  }}
-                  className="mt-1 min-h-11 w-full rounded-xl border border-border-line bg-white px-3 placeholder:text-slate-text"
+                  className="mt-1 min-h-11 w-full rounded-xl border border-border-line bg-white px-3 tabular-nums placeholder:text-slate-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
                 />
               </label>
-              <label
-                className="block text-sm font-medium"
-                htmlFor="nuevo-movimiento-categoria"
-              >
-                Categoría
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <fieldset>
+                <legend className="mb-1.5 block text-sm font-medium">Tipo</legend>
+                <div
+                  role="radiogroup"
+                  aria-label="Tipo de movimiento"
+                  className="grid grid-cols-3 gap-1.5 rounded-xl border border-border-line bg-white p-1"
+                >
+                  {TIPOS_MOVIMIENTO.map((opcion) => {
+                    const activo = valores.tipo === opcion.valor;
+                    return (
+                      <button
+                        key={opcion.valor}
+                        id={`nuevo-movimiento-tipo-${opcion.valor}`}
+                        type="button"
+                        role="radio"
+                        aria-checked={activo}
+                        data-selected={activo ? "true" : "false"}
+                        onClick={() => cambiar("tipo", opcion.valor)}
+                        className={`chip-accion inline-flex min-h-9 items-center justify-center gap-1 rounded-lg border px-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary ${
+                          activo
+                            ? "border-emerald-primary bg-emerald-primary text-white shadow-sm"
+                            : "border-transparent bg-transparent text-slate-text hover:bg-emerald-primary/10 hover:text-bg-dark"
+                        }`}
+                      >
+                        {activo && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                        <span>{opcion.etiqueta}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+
+              <fieldset>
+                <legend className="mb-1.5 block text-sm font-medium">Ámbito</legend>
+                <div
+                  role="radiogroup"
+                  aria-label="Ámbito del movimiento"
+                  className="grid grid-cols-2 gap-1.5 rounded-xl border border-border-line bg-white p-1"
+                >
+                  {AMBITOS_MOVIMIENTO.map((opcion) => {
+                    const activo = valores.ambito === opcion.valor;
+                    return (
+                      <button
+                        key={opcion.valor}
+                        id={`nuevo-movimiento-ambito-${opcion.valor}`}
+                        type="button"
+                        role="radio"
+                        aria-checked={activo}
+                        data-selected={activo ? "true" : "false"}
+                        onClick={() => cambiar("ambito", opcion.valor)}
+                        className={`chip-accion inline-flex min-h-9 items-center justify-center gap-1 rounded-lg border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary ${
+                          activo
+                            ? "border-emerald-primary bg-emerald-primary text-white shadow-sm"
+                            : "border-transparent bg-transparent text-slate-text hover:bg-emerald-primary/10 hover:text-bg-dark"
+                        }`}
+                      >
+                        {activo && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                        <span>{opcion.etiqueta}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            </div>
+
+            <label
+              className="block text-sm font-medium"
+              htmlFor="nuevo-movimiento-descripcion"
+            >
+              Descripción
+              <input
+                id="nuevo-movimiento-descripcion"
+                required
+                maxLength={255}
+                placeholder="Concepto corto (ej. Compra de insumos)"
+                value={valores.descripcion}
+                onChange={(evento) => cambiar("descripcion", evento.target.value)}
+                className="mt-1 min-h-11 w-full rounded-xl border border-border-line bg-white px-3 placeholder:text-slate-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+              />
+            </label>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label
+                  className="block text-sm font-medium"
+                  htmlFor="nuevo-movimiento-medio-pago"
+                >
+                  Medio de pago{" "}
+                  <span className="font-normal text-slate-text">(opcional)</span>
+                </label>
+                <SelectorMedioPago
+                  id="nuevo-movimiento-medio-pago"
+                  value={valores.medio_pago}
+                  onChange={(valor) => cambiar("medio_pago", valor)}
+                  opciones={mediosPago}
+                  alCrear={agregarMedioPago}
+                />
+              </div>
+
+              <div>
+                <label
+                  className="block text-sm font-medium"
+                  htmlFor="nuevo-movimiento-categoria"
+                >
+                  Categoría{" "}
+                  <span className="font-normal text-slate-text">(opcional)</span>
+                </label>
                 <select
                   id="nuevo-movimiento-categoria"
-                  required
-                  value={categoriaPersonalizada ? CATEGORIA_PERSONALIZADA : valores.categoria}
+                  value={
+                    categoriaPersonalizada
+                      ? CATEGORIA_PERSONALIZADA
+                      : valores.categoria
+                  }
                   onChange={(evento) => {
                     const seleccion = evento.target.value;
                     const personalizada = seleccion === CATEGORIA_PERSONALIZADA;
                     setCategoriaPersonalizada(personalizada);
                     cambiar("categoria", personalizada ? "" : seleccion);
                   }}
-                  className="mt-1 min-h-11 w-full rounded-xl border border-border-line bg-white px-3"
+                  className="mt-1 min-h-11 w-full rounded-xl border border-border-line bg-white px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
                 >
-                  <option value="" disabled>Selecciona una categoría</option>
+                  <option value="">Sin categoría</option>
                   {CATEGORIAS_MOVIMIENTO.map((categoria) => (
-                    <option key={categoria} value={categoria}>{categoria}</option>
+                    <option key={categoria} value={categoria}>
+                      {categoria}
+                    </option>
                   ))}
                   {categoriasPersonalizadas.map((categoria) => (
-                    <option key={categoria} value={categoria}>{categoria}</option>
+                    <option key={categoria} value={categoria}>
+                      {categoria}
+                    </option>
                   ))}
                   <option value={CATEGORIA_PERSONALIZADA}>Otra (escribir)</option>
                 </select>
                 {categoriaPersonalizada && (
                   <input
                     id="nuevo-movimiento-categoria-personalizada"
-                    required
-                    maxLength={80}
+                    maxLength={100}
                     placeholder="Escribe la categoría"
                     value={valores.categoria}
                     onChange={(evento) => cambiar("categoria", evento.target.value)}
-                    className="mt-2 min-h-11 w-full rounded-xl border border-border-line bg-white px-3 placeholder:text-slate-text"
+                    className="mt-2 min-h-11 w-full rounded-xl border border-border-line bg-white px-3 placeholder:text-slate-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
                   />
                 )}
-              </label>
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
               <label
                 className="block text-sm font-medium"
-                htmlFor="nuevo-movimiento-concepto"
+                htmlFor="nuevo-movimiento-referencia"
               >
-                Concepto{" "}
+                Referencia{" "}
                 <span className="font-normal text-slate-text">(opcional)</span>
                 <input
-                  id="nuevo-movimiento-concepto"
-                  maxLength={160}
-                  placeholder="Ej. Compra semanal del hogar"
-                  value={valores.concepto}
-                  onChange={(evento) =>
-                    cambiar("concepto", evento.target.value)
-                  }
-                  className="mt-1 min-h-11 w-full rounded-xl border border-border-line bg-white px-3 placeholder:text-slate-text"
+                  id="nuevo-movimiento-referencia"
+                  maxLength={150}
+                  placeholder="Número de factura o CUFE"
+                  value={valores.referencia}
+                  onChange={(evento) => cambiar("referencia", evento.target.value)}
+                  className="mt-1 min-h-11 w-full rounded-xl border border-border-line bg-white px-3 placeholder:text-slate-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
                 />
               </label>
-              {requiereOrigen && (
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <label
-                    className="block text-sm font-medium"
-                    htmlFor="nuevo-movimiento-origen-tipo"
-                  >
-                    {etiquetaOrigen(tipoSeleccionado)}
-                    <select
-                      id="nuevo-movimiento-origen-tipo"
-                      required
-                      value={valores.origenTipo}
-                      disabled={
-                        valores.origenTipo === "GMAIL" ||
-                        (modo === "editar" &&
-                          movimiento?.origenTipo === "GMAIL")
-                      }
-                      onChange={(evento) => {
-                        cambiar("origenTipo", evento.target.value);
-                        cambiar("origenId", "");
-                      }}
-                      className="mt-1 min-h-11 w-full rounded-xl border border-border-line bg-white px-3 disabled:opacity-70"
-                    >
-                      <option value="" disabled>
-                        Selecciona el origen
-                      </option>
-                      {(valores.origenTipo === "GMAIL" ||
-                        (modo === "editar" &&
-                          movimiento?.origenTipo === "GMAIL")) && (
-                        <option value="GMAIL">Gmail · correo importado</option>
-                      )}
-                      <option value="EFECTIVO">Efectivo</option>
-                      <option value="BOLSILLO">Bolsillo</option>
-                      {tarjetas.length > 0 && (
-                        <option value="CUENTA">Cuenta o tarjeta</option>
-                      )}
-                    </select>
-                  </label>
-                  {origenRequiereDetalle && (
-                    <label
-                      className="block text-sm font-medium"
-                      htmlFor="nuevo-movimiento-origen-id"
-                    >
-                      {valores.origenTipo === "BOLSILLO"
-                        ? "Bolsillo de origen"
-                        : "Cuenta"}
-                      <select
-                        id="nuevo-movimiento-origen-id"
-                        required
-                        value={valores.origenId}
-                        onChange={(evento) =>
-                          cambiar("origenId", evento.target.value)
+
+              <div className="space-y-3 sm:col-span-2">
+                <label
+                  className="block text-sm font-medium"
+                  htmlFor="nuevo-movimiento-tercero-busqueda"
+                >
+                  Tercero <span className="font-normal text-slate-text">(opcional)</span>
+                  <input
+                    id="nuevo-movimiento-tercero-busqueda"
+                    type="search"
+                    role="combobox"
+                    aria-autocomplete="list"
+                    aria-expanded={listaTercerosAbierta}
+                    aria-controls="nuevo-movimiento-tercero-opciones"
+                    autoComplete="off"
+                    placeholder="Busca por nombre, documento, correo, dirección o teléfono"
+                    value={busquedaTercero}
+                    onFocus={() => setListaTercerosAbierta(true)}
+                    onChange={(evento) => {
+                      setBusquedaTercero(evento.target.value);
+                      cambiar("tercero_id", "");
+                      setListaTercerosAbierta(true);
+                      setRegistroTerceroAbierto(false);
+                    }}
+                    onKeyDown={(evento) => {
+                      if (evento.key === "Escape" && listaTercerosAbierta) {
+                        evento.preventDefault();
+                        evento.stopPropagation();
+                        setListaTercerosAbierta(false);
+                      } else if (evento.key === "ArrowDown" && listaTercerosAbierta) {
+                        evento.preventDefault();
+                        document
+                          .getElementById("nuevo-movimiento-tercero-primero")
+                          ?.focus();
+                      } else if (evento.key === "Enter" && listaTercerosAbierta) {
+                        evento.preventDefault();
+                        if (tercerosFiltrados.length === 1) {
+                          seleccionarTercero(tercerosFiltrados[0]);
+                        } else if (tercerosFiltrados.length === 0 && alCrearTercero) {
+                          abrirRegistroTercero();
                         }
-                        className="mt-1 min-h-11 w-full rounded-xl border border-border-line bg-white px-3"
+                      }
+                    }}
+                    className="mt-1 min-h-11 w-full rounded-xl border border-border-line bg-white px-3 placeholder:text-slate-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+                  />
+                </label>
+                {listaTercerosAbierta && !registroTerceroAbierto && (
+                  <div className="max-h-52 space-y-1 overflow-y-auto rounded-xl border border-border-line bg-white p-2 shadow-lg">
+                    <div
+                      id="nuevo-movimiento-tercero-opciones"
+                      role="listbox"
+                      aria-label="Terceros coincidentes"
+                    >
+                      {tercerosFiltrados.map((tercero, indice) => (
+                        <button
+                          key={tercero.id}
+                          id={indice === 0 ? "nuevo-movimiento-tercero-primero" : undefined}
+                          type="button"
+                          role="option"
+                          aria-selected={tercero.id === terceroSeleccionado?.id}
+                          onMouseDown={(evento) => evento.preventDefault()}
+                          onClick={() => seleccionarTercero(tercero)}
+                          className="w-full rounded-lg px-3 py-2 text-left hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+                        >
+                          <span className="block font-semibold">{tercero.nombre}</span>
+                          <span className="block text-xs text-slate-text">
+                            {[tercero.numeroDocumento, tercero.correo, tercero.telefono]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                    {tercerosFiltrados.length === 0 && (
+                      <p className="px-3 py-2 text-sm text-slate-text">
+                        No se encontraron terceros con esos datos.
+                      </p>
+                    )}
+                    {alCrearTercero && (
+                      <button
+                        id={tercerosFiltrados.length === 0 ? "nuevo-movimiento-tercero-primero" : undefined}
+                        type="button"
+                        role="option"
+                        aria-selected="false"
+                        onMouseDown={(evento) => evento.preventDefault()}
+                        onClick={abrirRegistroTercero}
+                        className="w-full border-t border-border-line px-3 py-2 text-left font-semibold text-emerald-900 hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
                       >
-                        <option value="" disabled>
-                          Selecciona{" "}
-                          {valores.origenTipo === "BOLSILLO"
-                            ? "un bolsillo"
-                            : "una cuenta"}
-                        </option>
-                        {(valores.origenTipo === "BOLSILLO"
-                          ? bolsillosOrigen
-                          : tarjetas
-                        ).map((item) => (
-                          <option
-                            key={item.idBolsillo || item.idTarjeta}
-                            value={item.idBolsillo || item.idTarjeta}
-                          >
-                            {item.nombre || `${item.entidad} · ${item.titular}`}
-                            {item.tipo ? ` · ${item.tipo}` : ""}
-                            {item.tipo?.toUpperCase() === "AHORRO"
-                              ? ` · ${Number(item.saldoDisponible).toLocaleString("es-CO")} COP`
-                              : ""}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
-                </div>
-              )}
+                        Otro y registrar
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {terceroSeleccionado && (
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {[
+                      ["Nombre", terceroSeleccionado.nombre],
+                      [
+                        "Número de documento",
+                        `${terceroSeleccionado.numeroDocumento}${
+                          terceroSeleccionado.digitoVerificacion
+                            ? `-${terceroSeleccionado.digitoVerificacion}`
+                            : ""
+                        }`,
+                      ],
+                      ["Correo", terceroSeleccionado.correo],
+                      ["Dirección", terceroSeleccionado.direccion],
+                      ["Teléfono", terceroSeleccionado.telefono],
+                    ].map(([etiqueta, dato]) => (
+                      <label key={etiqueta} className="block text-sm font-medium">
+                        {etiqueta}
+                        <input
+                          value={dato || ""}
+                          readOnly
+                          aria-label={`${etiqueta} del tercero seleccionado`}
+                          className="mt-1 min-h-11 w-full rounded-xl border border-border-line bg-slate-50 px-3 text-slate-text"
+                        />
+                      </label>
+                    ))}
+                  </div>
+                )}
+
+                {registroTerceroAbierto && (
+                  <section
+                    aria-labelledby="nuevo-movimiento-registrar-tercero-titulo"
+                    className="space-y-4 rounded-2xl border border-border-line bg-white/70 p-4"
+                  >
+                    <div>
+                      <h3
+                        id="nuevo-movimiento-registrar-tercero-titulo"
+                        className="font-display text-lg font-semibold"
+                      >
+                        Registrar tercero
+                      </h3>
+                      <p className="text-sm text-slate-text">
+                        Sus datos quedarán disponibles para próximos movimientos.
+                      </p>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <label className="block text-sm font-medium">
+                        Nombre o razón social
+                        <input
+                          autoFocus
+                          maxLength={255}
+                          value={terceroNuevo.nombre}
+                          onChange={(evento) => cambiarDatoTercero("nombre", evento.target.value)}
+                          className="mt-1 min-h-11 w-full rounded-xl border border-border-line bg-white px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+                        />
+                      </label>
+                      <label className="block text-sm font-medium">
+                        Tipo de documento
+                        <select
+                          value={terceroNuevo.tipo_documento}
+                          onChange={(evento) => {
+                            cambiarDatoTercero("tipo_documento", evento.target.value);
+                            if (evento.target.value !== "nit") {
+                              cambiarDatoTercero("digito_verificacion", "");
+                            }
+                          }}
+                          className="mt-1 min-h-11 w-full rounded-xl border border-border-line bg-white px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+                        >
+                          <option value="">Selecciona el tipo</option>
+                          <option value="nit">NIT</option>
+                          <option value="cedula">Cédula</option>
+                          <option value="pasaporte">Pasaporte</option>
+                          <option value="otro">Otro</option>
+                        </select>
+                      </label>
+                      <label className="block text-sm font-medium">
+                        Número de documento
+                        <input
+                          maxLength={30}
+                          autoComplete="off"
+                          value={terceroNuevo.numero_documento}
+                          onChange={(evento) => cambiarDatoTercero("numero_documento", evento.target.value)}
+                          className="mt-1 min-h-11 w-full rounded-xl border border-border-line bg-white px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+                        />
+                      </label>
+                      {terceroNuevo.tipo_documento === "nit" && (
+                        <label className="block text-sm font-medium">
+                          Dígito de verificación
+                          <input
+                            type="number"
+                            min="0"
+                            max="9"
+                            value={terceroNuevo.digito_verificacion}
+                            step="1"
+                            onChange={(evento) => cambiarDatoTercero("digito_verificacion", evento.target.value)}
+                            className="mt-1 min-h-11 w-full rounded-xl border border-border-line bg-white px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+                          />
+                        </label>
+                      )}
+                      <label className="block text-sm font-medium">
+                        Tipo de tercero
+                        <select
+                          value={terceroNuevo.tipo}
+                          onChange={(evento) => cambiarDatoTercero("tipo", evento.target.value)}
+                          className="mt-1 min-h-11 w-full rounded-xl border border-border-line bg-white px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+                        >
+                          <option value="">Selecciona el tipo</option>
+                          <option value="cliente">Cliente</option>
+                          <option value="proveedor">Proveedor</option>
+                          <option value="ambos">Cliente y proveedor</option>
+                        </select>
+                      </label>
+                      <label className="block text-sm font-medium">
+                        Correo
+                        <input
+                          type="email"
+                          maxLength={254}
+                          value={terceroNuevo.correo}
+                          onChange={(evento) => cambiarDatoTercero("correo", evento.target.value)}
+                          className="mt-1 min-h-11 w-full rounded-xl border border-border-line bg-white px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+                        />
+                      </label>
+                      <label className="block text-sm font-medium">
+                        Teléfono
+                        <input
+                          maxLength={30}
+                          value={terceroNuevo.telefono}
+                          onChange={(evento) => cambiarDatoTercero("telefono", evento.target.value)}
+                          className="mt-1 min-h-11 w-full rounded-xl border border-border-line bg-white px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+                        />
+                      </label>
+                      <label className="block text-sm font-medium sm:col-span-2">
+                        Dirección
+                        <input
+                          maxLength={255}
+                          value={terceroNuevo.direccion}
+                          onChange={(evento) => cambiarDatoTercero("direccion", evento.target.value)}
+                          className="mt-1 min-h-11 w-full rounded-xl border border-border-line bg-white px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+                        />
+                      </label>
+                    </div>
+                    {errorTercero && (
+                      <p role="alert" className="text-sm font-medium text-red-700">
+                        {errorTercero}
+                      </p>
+                    )}
+                    <div className="flex flex-wrap justify-end gap-2">
+                      <button
+                        type="button"
+                        disabled={guardandoTercero}
+                        onClick={() => {
+                          setRegistroTerceroAbierto(false);
+                          setErrorTercero("");
+                        }}
+                        className="min-h-10 rounded-xl border border-border-line px-4 font-semibold hover:bg-slate-50 disabled:opacity-50"
+                      >
+                        Cancelar
+                      </button>
+                      <button
+                        type="button"
+                        disabled={guardandoTercero}
+                        onClick={guardarTerceroNuevo}
+                        className="min-h-10 rounded-xl bg-emerald-primary px-4 font-semibold text-white hover:bg-emerald-hover disabled:opacity-50"
+                      >
+                        {guardandoTercero ? "Registrando…" : "Registrar tercero"}
+                      </button>
+                    </div>
+                  </section>
+                )}
+              </div>
             </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label
+                className="block text-sm font-medium"
+                htmlFor="nuevo-movimiento-tarifa-iva"
+              >
+                Tarifa IVA (%){" "}
+                <span className="font-normal text-slate-text">(opcional)</span>
+                <input
+                  id="nuevo-movimiento-tarifa-iva"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.01"
+                  placeholder="Solo si aplica (ej. 19)"
+                  value={valores.tarifa_iva}
+                  onChange={(evento) => cambiar("tarifa_iva", evento.target.value)}
+                  className="mt-1 min-h-11 w-full rounded-xl border border-border-line bg-white px-3 tabular-nums placeholder:text-slate-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+                />
+              </label>
+
+              <label
+                className="block text-sm font-medium"
+                htmlFor="nuevo-movimiento-retencion"
+              >
+                Retención (COP){" "}
+                <span className="font-normal text-slate-text">(opcional)</span>
+                <input
+                  id="nuevo-movimiento-retencion"
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="Solo si aplica (ej. 15.000)"
+                  value={valores.retencion}
+                  onChange={(evento) =>
+                    cambiar("retencion", agruparEnteroSinSigno(evento.target.value))
+                  }
+                  className="mt-1 min-h-11 w-full rounded-xl border border-border-line bg-white px-3 tabular-nums placeholder:text-slate-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+                />
+              </label>
+            </div>
+
+            <label
+              className="block text-sm font-medium"
+              htmlFor="nuevo-movimiento-adjunto"
+            >
+              Adjunto{" "}
+              <span className="font-normal text-slate-text">(opcional)</span>
+              <input
+                id="nuevo-movimiento-adjunto"
+                maxLength={2048}
+                placeholder="URL o referencia del comprobante"
+                value={valores.adjunto}
+                onChange={(evento) => cambiar("adjunto", evento.target.value)}
+                className="mt-1 min-h-11 w-full rounded-xl border border-border-line bg-white px-3 placeholder:text-slate-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+              />
+            </label>
+
+            <label
+              className="block text-sm font-medium"
+              htmlFor="nuevo-movimiento-nota"
+            >
+              Nota{" "}
+              <span className="font-normal text-slate-text">(opcional)</span>
+              <textarea
+                id="nuevo-movimiento-nota"
+                rows={2}
+                maxLength={5000}
+                placeholder="Observaciones adicionales"
+                value={valores.nota}
+                onChange={(evento) => cambiar("nota", evento.target.value)}
+                className="mt-1 w-full resize-y rounded-xl border border-border-line bg-white px-3 py-2 placeholder:text-slate-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+              />
+            </label>
+
             <RespuestaMovimiento respuesta={respuesta} />
-            <div className="flex justify-end gap-2">
+            <div className="flex justify-end gap-2 pt-1">
               <button
                 type="button"
                 disabled={ocupado}
@@ -530,29 +1135,14 @@ export default function ModalCrearMovimientoContable({
               </button>
               <button
                 type="submit"
-                disabled={
-                  ocupado ||
-                  !tipoSeleccionado ||
-                  (requiereOrigen &&
-                    (!valores.origenTipo ||
-                      (origenRequiereDetalle && !valores.origenId))) ||
-                  !bolsillos.some(
-                    (bolsillo) =>
-                      bolsillo.idBolsillo === valores.idBolsillo &&
-                      (bolsillo.estado !== false ||
-                        movimiento?.idBolsillo === bolsillo.idBolsillo),
-                  )
-                }
+                disabled={ocupado}
                 className="min-h-11 rounded-xl bg-emerald-primary px-4 text-sm font-semibold text-bg-cream hover:bg-emerald-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary disabled:opacity-50"
               >
                 {ocupado
                   ? "Guardando…"
-                  : modo === "editar" &&
-                      movimiento?.estadoRevision === "POR_REVISAR"
-                    ? "Guardar y confirmar"
-                    : modo === "editar"
-                      ? "Guardar cambios"
-                      : "Guardar movimiento"}
+                  : modo === "editar"
+                    ? "Guardar cambios"
+                    : "Guardar movimiento"}
               </button>
             </div>
           </form>

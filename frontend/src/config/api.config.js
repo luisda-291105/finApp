@@ -60,6 +60,12 @@ export const ENDPOINTS = {
     porNota: "/contacto/nota",
     porTelefono: "/contacto/telefono",
   },
+  tercero: {
+    base: "/tercero",
+  },
+  catalogo: {
+    medioPago: "/catalogo/medio-pago",
+  },
   asistente: {
     chat: "/asistente/chat",
     publico: "/asistente/publico",

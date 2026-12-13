@@ -1,7 +1,7 @@
-export const TIPOS_BASE = ["INGRESO", "GASTO", "AHORRO"];
+export const TIPOS_BASE = ["INGRESO", "GASTO", "BOLSILLO"];
 
 /** Tipos con los que un movimiento cuenta en los totales; «POR_REVISAR» no es uno de ellos. */
-export const TIPOS_CLASIFICABLES = ["GASTO", "INGRESO", "AHORRO", "TRANSFERENCIA"];
+export const TIPOS_CLASIFICABLES = ["GASTO", "INGRESO", "BOLSILLO", "AHORRO", "TRANSFERENCIA"];
 
 /** Indica si un tipo (o el tipo de un bolsillo) puede clasificar un movimiento. */
 export function esTipoClasificable(tipo) {
@@ -33,11 +33,15 @@ export const formatoFecha = new Intl.DateTimeFormat("es-CO", {
 const ETIQUETAS_TIPO = {
   INGRESO: "Ingresos",
   GASTO: "Gastos",
+  BOLSILLO: "Bolsillos",
   AHORRO: "Ahorros",
 };
 
 export function etiquetaTipo(tipo) {
-  return ETIQUETAS_TIPO[tipo] || tipo;
+  const clave = String(tipo || "")
+    .trim()
+    .toUpperCase();
+  return ETIQUETAS_TIPO[clave] || tipo;
 }
 
 export function crearFiltrosMovimiento(bolsillos = []) {
@@ -46,7 +50,9 @@ export function crearFiltrosMovimiento(bolsillos = []) {
     ...Array.from(
       new Set([
         ...TIPOS_BASE,
-        ...bolsillos.map((bolsillo) => bolsillo.tipo).filter(Boolean),
+        ...bolsillos
+          .map((bolsillo) => String(bolsillo.tipo || "").trim().toUpperCase())
+          .filter(Boolean),
       ]),
     ).map((tipo) => ({ valor: tipo, etiqueta: etiquetaTipo(tipo) })),
   ];
@@ -72,18 +78,21 @@ function esApodo(valor) {
   return Boolean(limpio) && !limpio.includes("@");
 }
 
-/** Título visible del movimiento: apodo de la suscripción, concepto o categoría. */
+/** Título visible del movimiento: apodo de la suscripción, descripción, concepto o categoría. */
 export function nombreMovimiento(movimiento) {
   return esApodo(movimiento?.origenNombre)
     ? movimiento.origenNombre.trim()
-    : movimiento?.concepto?.trim() ||
+    : movimiento?.descripcion?.trim() ||
+        movimiento?.concepto?.trim() ||
         movimiento?.categoria ||
         "Movimiento";
 }
 
-/** Entidad de referencia del movimiento: banco, remitente u origen. */
+/** Entidad de referencia del movimiento: tercero, medio de pago, banco, remitente u origen. */
 export function entidadMovimiento(movimiento) {
   return (
+    movimiento?.tercero_nombre ||
+    movimiento?.medio_pago ||
     movimiento?.entidad ||
     movimiento?.remitente ||
     movimiento?.origenNombre ||

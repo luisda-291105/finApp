@@ -791,49 +791,48 @@ textarea::placeholder {
   }
 }
 
-/* Apariencia compartida de los botones de la aplicación y modales: sin fondo, borde al 10% e icono/texto al 100%. */
-button:not(.sidebar-nav-item):not(.sidebar-logo-toggle):not(.bottom-nav-item):not(.chip-accion),
-[role="dialog"] button:not(.sidebar-nav-item):not(.chip-accion),
-[role="dialog"] [role="button"],
-[role="dialog"] input:is([type="button"], [type="submit"], [type="reset"]) {
+/* Apariencia compartida de los botones de la aplicación y modales (fuera de .landing-theme): sin fondo, borde al 10% e icono/texto al 100%. */
+button:not(.landing-theme *):not(.sidebar-nav-item):not(.sidebar-logo-toggle):not(.bottom-nav-item):not(.chip-accion):not(.filtro-movimiento),
+[role="dialog"]:not(.landing-theme *) button:not(.sidebar-nav-item):not(.chip-accion):not(.filtro-movimiento),
+[role="dialog"]:not(.landing-theme *) [role="button"],
+[role="dialog"]:not(.landing-theme *) input:is([type="button"], [type="submit"], [type="reset"]) {
   background: transparent !important;
   border: 1px solid rgb(0 0 0 / 10%) !important;
   color: rgb(0 0 0 / 100%) !important;
   opacity: 1 !important;
 }
 
-button:not(.sidebar-nav-item):not(.sidebar-logo-toggle):not(.bottom-nav-item):not(.chip-accion) *,
-button:not(.sidebar-nav-item):not(.sidebar-logo-toggle):not(.bottom-nav-item):not(.chip-accion) svg,
-[role="dialog"] button:not(.sidebar-nav-item):not(.chip-accion) *,
-[role="dialog"] button:not(.sidebar-nav-item):not(.chip-accion) svg,
-[role="dialog"] [role="button"] *,
-[role="dialog"] [role="button"] svg {
+button:not(.landing-theme *):not(.sidebar-nav-item):not(.sidebar-logo-toggle):not(.bottom-nav-item):not(.chip-accion):not(.filtro-movimiento) *:not(.resumen-valor),
+button:not(.landing-theme *):not(.sidebar-nav-item):not(.sidebar-logo-toggle):not(.bottom-nav-item):not(.chip-accion):not(.filtro-movimiento) svg:not(.resumen-valor),
+[role="dialog"]:not(.landing-theme *) button:not(.sidebar-nav-item):not(.chip-accion):not(.filtro-movimiento) *:not(.resumen-valor),
+[role="dialog"]:not(.landing-theme *) button:not(.sidebar-nav-item):not(.chip-accion):not(.filtro-movimiento) svg:not(.resumen-valor),
+[role="dialog"]:not(.landing-theme *) [role="button"] *:not(.resumen-valor),
+[role="dialog"]:not(.landing-theme *) [role="button"] svg:not(.resumen-valor) {
   color: inherit !important;
   opacity: 1 !important;
 }
 
-:root[data-tema="oscuro"] button:not(.sidebar-nav-item):not(.sidebar-logo-toggle):not(.bottom-nav-item):not(.chip-accion),
-:root[data-tema="oscuro"] [role="dialog"] button:not(.sidebar-nav-item):not(.chip-accion),
-:root[data-tema="oscuro"] [role="dialog"] [role="button"],
-:root[data-tema="oscuro"] [role="dialog"] input:is([type="button"], [type="submit"], [type="reset"]) {
+:root[data-tema="oscuro"] button:not(.landing-theme *):not(.sidebar-nav-item):not(.sidebar-logo-toggle):not(.bottom-nav-item):not(.chip-accion):not(.filtro-movimiento),
+:root[data-tema="oscuro"] [role="dialog"]:not(.landing-theme *) button:not(.sidebar-nav-item):not(.chip-accion):not(.filtro-movimiento),
+:root[data-tema="oscuro"] [role="dialog"]:not(.landing-theme *) [role="button"],
+:root[data-tema="oscuro"] [role="dialog"]:not(.landing-theme *) input:is([type="button"], [type="submit"], [type="reset"]) {
   border-color: rgb(255 255 255 / 10%) !important;
   color: rgb(255 255 255 / 100%) !important;
 }
 
-:root[data-tema="oscuro"] .landing-theme button:not(.sidebar-nav-item):not(.sidebar-logo-toggle):not(.bottom-nav-item):not(.chip-accion),
-:root[data-tema="oscuro"] .landing-theme [role="dialog"] button:not(.sidebar-nav-item):not(.chip-accion),
-:root[data-tema="oscuro"] .landing-theme [role="dialog"] [role="button"],
-:root[data-tema="oscuro"] .landing-theme [role="dialog"] input:is([type="button"], [type="submit"], [type="reset"]) {
-  border-color: rgb(0 0 0 / 10%) !important;
-  color: rgb(0 0 0 / 100%) !important;
+/* Hover en verde al 50% de opacidad para todos los botones de la aplicación y modales (fuera de .landing-theme). */
+button:hover:not(.landing-theme *):not(:disabled):not(.sidebar-logo-toggle):not(.chip-accion):not(.filtro-movimiento),
+[role="dialog"]:not(.landing-theme *) button:hover:not(:disabled):not(.chip-accion):not(.filtro-movimiento),
+[role="dialog"]:not(.landing-theme *) [role="button"]:hover,
+[role="dialog"]:not(.landing-theme *) input:is([type="button"], [type="submit"], [type="reset"]):hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--color-emerald-primary) 50%, transparent) !important;
 }
 
-/* Hover en verde al 50% de opacidad para todos los botones. */
-button:hover:not(:disabled):not(.sidebar-logo-toggle):not(.chip-accion),
-[role="dialog"] button:hover:not(:disabled):not(.chip-accion),
-[role="dialog"] [role="button"]:hover,
-[role="dialog"] input:is([type="button"], [type="submit"], [type="reset"]):hover:not(:disabled) {
-  background-color: color-mix(in srgb, var(--color-emerald-primary) 50%, transparent) !important;
+/* Hover azul para las tarjetas de bolsillos, con la paleta de categorías. */
+:root button.hover-azul:hover:not(:disabled):not(.landing-theme *):not(.sidebar-nav-item),
+:root[data-tema="oscuro"] button.hover-azul:hover:not(:disabled):not(.landing-theme *):not(.sidebar-nav-item) {
+  border-color: color-mix(in srgb, var(--color-cat-income) 55%, transparent) !important;
+  background-color: color-mix(in srgb, var(--color-cat-income) 18%, transparent) !important;
 }
 
 .theme-switch-thumb {

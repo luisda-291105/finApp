@@ -11,6 +11,33 @@ import { Plus } from "lucide-react";
 import MovimientoItem from "../cards/MovimientoItem";
 import { AlertaGlobal } from "../../../../features/error";
 
+const TONOS_FILTRO = {
+  INGRESO: {
+    texto: "text-emerald-primary",
+    activo: "bg-emerald-primary text-bg-cream",
+    hover: "hover:bg-emerald-primary/10",
+  },
+  GASTO: {
+    texto: "text-cat-expense",
+    activo: "bg-cat-expense text-slate-text",
+    hover: "hover:bg-cat-expense/10",
+  },
+  BOLSILLO: {
+    texto: "text-cat-income",
+    activo: "bg-cat-income text-slate-text",
+    hover: "hover:bg-cat-income/10",
+  },
+};
+const TONO_POR_TIPO = {
+  TRANSFERENCIA: TONOS_FILTRO.GASTO,
+  AHORRO: TONOS_FILTRO.BOLSILLO,
+};
+const TONO_NEUTRO = {
+  texto: "text-slate-text",
+  activo: "bg-emerald-primary text-bg-cream",
+  hover: "hover:bg-emerald-primary/10",
+};
+
 /** Sección de movimientos con filtros y condiciones de carga, error o vacío. */
 export default function MovimientosContablesSection({
   movimientos,
@@ -42,10 +69,9 @@ export default function MovimientosContablesSection({
         <button
           ref={disparadorMovimientoRef}
           type="button"
-          disabled={!hayBolsillosActivos}
           onClick={alAbrirMovimiento}
           aria-label="Nuevo movimiento"
-          title={!hayBolsillosActivos ? "Crea y activa un bolsillo para registrar movimientos" : undefined}
+          title="Nuevo movimiento"
           className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-primary px-4 py-2.5 text-sm font-semibold text-bg-cream shadow-sm transition-colors hover:bg-emerald-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
@@ -56,17 +82,28 @@ export default function MovimientosContablesSection({
         role="group"
         aria-label="Filtrar movimientos por tipo"
       >
-        {filtros.map((filtro) => (
-          <button
-            key={filtro.valor}
-            type="button"
-            aria-pressed={filtroActivo === filtro.valor}
-            onClick={() => alCambiarFiltro(filtro.valor)}
-            className={`min-h-9 rounded-full px-3 text-sm font-medium transition-colors ${filtroActivo === filtro.valor ? "bg-emerald-primary text-bg-cream" : "text-slate-text hover:bg-emerald-primary/10 hover:text-bg-dark"}`}
-          >
-            {filtro.valor === "TODOS" ? "Todos" : filtro.etiqueta}
-          </button>
-        ))}
+        {filtros.map((filtro) => {
+          const tono =
+            TONOS_FILTRO[filtro.valor] ||
+            TONO_POR_TIPO[filtro.valor] ||
+            TONO_NEUTRO;
+          const seleccionado = filtroActivo === filtro.valor;
+          return (
+            <button
+              key={filtro.valor}
+              type="button"
+              aria-pressed={seleccionado}
+              onClick={() => alCambiarFiltro(filtro.valor)}
+              className={`filtro-movimiento min-h-9 rounded-full px-3 text-sm font-medium transition-colors ${
+                seleccionado
+                  ? tono.activo
+                  : `${tono.texto} ${tono.hover}`
+              }`}
+            >
+              {filtro.valor === "TODOS" ? "Todos" : filtro.etiqueta}
+            </button>
+          );
+        })}
       </div>
       <AlertaGlobal
         tipo="error"
@@ -90,7 +127,7 @@ export default function MovimientosContablesSection({
           >
             {movimientos.map((movimiento) => (
               <MovimientoItem
-                key={movimiento.idMovimiento}
+                key={movimiento.idMovimiento ?? movimiento.id}
                 movimiento={movimiento}
                 onDetalle={(evento) => alAbrirDetalle(movimiento, evento)}
               />

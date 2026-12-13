@@ -1,6 +1,6 @@
 /**
  * @uso        Contenedor accesible compartido para detalles de registros
- * @funciones  ModalDetalleRegistro({ abierto, titulo, alCerrar, triggerRef, children })
+ * @funciones  ModalDetalleRegistro({ abierto, titulo, alCerrar, triggerRef, children, icono, tonoIcono, fondoIcono })
  * @datos      Recibe el contenido de detalle de cada módulo sin modificarlo
  * @eventos    Cierre con Escape, botón, clic en el fondo o gesto de deslizar en móvil; devuelve el foco al disparador
  * @estados    Ninguno; la apertura es controlada por el módulo consumidor
@@ -25,6 +25,8 @@ export default function ModalDetalleRegistro({
   ancho = "max-w-2xl",
   etiquetaCerrar,
   icono: Icono,
+  tonoIcono = "text-emerald-primary",
+  fondoIcono = "bg-emerald-primary/10",
   mostrarTitulo = true,
   mostrarBotonCerrar = true,
 }) {
@@ -78,7 +80,7 @@ export default function ModalDetalleRegistro({
               {Icono && mostrarTitulo && (
                 <span
                   aria-hidden="true"
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-primary/10 text-emerald-primary"
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${fondoIcono} ${tonoIcono}`}
                 >
                   <Icono className="h-5 w-5" />
                 </span>

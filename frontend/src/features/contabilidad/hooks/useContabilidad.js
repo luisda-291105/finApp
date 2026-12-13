@@ -16,6 +16,7 @@ import {
   obtenerResumenesBolsillos,
 } from "../services/movimientosService";
 import { obtenerTarjetasPorUsuario } from "../tarjetas/services/tarjetasService";
+import { crearTercero, listarTerceros } from "../services/tercerosService";
 import { moverCorreoAPapelera } from "../../correos/services/papeleraService";
 import { referenciaGmailMovimiento } from "../utils/contabilidadHelpers";
 import { useMesActual } from "./useMesActual";
@@ -23,7 +24,7 @@ import { useMesActual } from "./useMesActual";
 const listaDe = (respuesta) =>
   Array.isArray(respuesta)
     ? respuesta
-    : respuesta?.data || respuesta?.content || [];
+    : respuesta?.datos || respuesta?.data || respuesta?.content || [];
 
 export default function useContabilidad() {
   const navigate = useNavigate();
@@ -49,6 +50,7 @@ export default function useContabilidad() {
   const [respuesta, setRespuesta] = useState(null);
   const [bolsillos, setBolsillos] = useState([]);
   const [tarjetas, setTarjetas] = useState([]);
+  const [terceros, setTerceros] = useState([]);
   const [cargandoBolsillos, setCargandoBolsillos] = useState(true);
   const [errorBolsillos, setErrorBolsillos] = useState("");
   const [modalBolsillo, setModalBolsillo] = useState({
@@ -58,6 +60,27 @@ export default function useContabilidad() {
   });
   const disparadorBolsilloRef = useRef(null);
   const disparadorMovimientoRef = useRef(null);
+
+  const registrarTercero = async (datos) => {
+    const respuestaTercero = await crearTercero(datos);
+    const tercero = respuestaTercero?.datos || respuestaTercero?.data || respuestaTercero;
+    if (!tercero?.idTercero && !tercero?.id) {
+      throw new Error("No se pudo guardar el tercero.");
+    }
+    const terceroNormalizado = {
+      ...tercero,
+      idTercero: tercero.idTercero ?? tercero.id,
+    };
+    setTerceros((actuales) => [
+      terceroNormalizado,
+      ...actuales.filter(
+        (actual) =>
+          String(actual?.idTercero ?? actual?.id) !==
+          String(terceroNormalizado.idTercero),
+      ),
+    ]);
+    return terceroNormalizado;
+  };
 
   useEffect(() => {
     let vigente = true;
@@ -106,6 +129,26 @@ export default function useContabilidad() {
       })
       .catch(() => {
         if (vigente) setTarjetas([]);
+      });
+    return () => {
+      vigente = false;
+    };
+  }, [usuario?.idUsuario]);
+
+  useEffect(() => {
+    let vigente = true;
+    if (!usuario?.idUsuario) {
+      setTerceros([]);
+      return () => {
+        vigente = false;
+      };
+    }
+    listarTerceros()
+      .then((data) => {
+        if (vigente) setTerceros(listaDe(data));
+      })
+      .catch(() => {
+        if (vigente) setTerceros([]);
       });
     return () => {
       vigente = false;
@@ -217,7 +260,7 @@ export default function useContabilidad() {
     setCargandoResumenMensual(true);
     obtenerResumenGlobal(claveMesActual)
       .then((data) => {
-        if (vigente) setResumenMensual(data);
+        if (vigente) setResumenMensual(data?.datos || data?.data || data);
       })
       .catch(() => {
         if (vigente) setResumenMensual(null);
@@ -274,13 +317,16 @@ export default function useContabilidad() {
       return;
     }
     if (movimientoEditando)
-      await actualizarMovimiento(movimientoEditando.idMovimiento, movimiento);
+      await actualizarMovimiento(
+        movimientoEditando.idMovimiento ?? movimientoEditando.id,
+        movimiento,
+      );
     else await crearMovimiento(movimiento);
     setRespuesta({
       tipo: "exito",
       mensaje: movimientoEditando
         ? "Movimiento actualizado correctamente."
-        : "Movimiento guardado correctamente en el bolsillo.",
+        : "Movimiento guardado correctamente.",
     });
     setRevisionMovimientos((revision) => revision + 1);
   };
@@ -303,7 +349,9 @@ export default function useContabilidad() {
         // Primero la papelera: si falla, el movimiento pendiente sigue disponible para reintentar.
         await moverCorreoAPapelera(gmail.cuentaId, gmail.mensajeId);
       }
-      await eliminarMovimiento(movimientoEliminando.idMovimiento);
+      await eliminarMovimiento(
+        movimientoEliminando.idMovimiento ?? movimientoEliminando.id,
+      );
       setRespuesta({
         tipo: "exito",
         mensaje: gmail
@@ -356,6 +404,8 @@ export default function useContabilidad() {
     setRespuesta,
     bolsillos,
     tarjetas,
+    terceros,
+    registrarTercero,
     cargandoBolsillos,
     errorBolsillos,
     modalBolsillo,
