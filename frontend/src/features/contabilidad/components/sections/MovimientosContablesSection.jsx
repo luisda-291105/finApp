@@ -81,6 +81,35 @@ export default function MovimientosContablesSection({
       return campos.some((campo) => normalizar(campo).includes(consulta));
     });
   }, [movimientos, usuario, busqueda]);
+  const { movimientosMesActual, movimientosAnteriores } = useMemo(() => {
+    const ahora = new Date();
+    const claveMesActual = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, "0")}`;
+    const actuales = [];
+    const anteriores = new Map();
+    movimientosFiltrados.forEach((movimiento) => {
+      const fecha = String(movimiento.fecha ?? "").slice(0, 10);
+      const coincidencia = fecha.match(/^(\d{4})-(\d{2})/);
+      const claveMes = coincidencia ? `${coincidencia[1]}-${coincidencia[2]}` : "sin-fecha";
+      if (claveMes === claveMesActual || claveMes === "sin-fecha") {
+        actuales.push(movimiento);
+        return;
+      }
+      const [anio, mes] = claveMes.split("-");
+      if (!anteriores.has(anio)) anteriores.set(anio, new Map());
+      const meses = anteriores.get(anio);
+      if (!meses.has(mes)) meses.set(mes, []);
+      meses.get(mes).push(movimiento);
+    });
+    return { movimientosMesActual: actuales, movimientosAnteriores: anteriores };
+  }, [movimientosFiltrados]);
+
+  const renderizarMovimiento = (movimiento) => (
+    <MovimientoItem
+      key={movimiento.idMovimiento ?? movimiento.id}
+      movimiento={movimiento}
+      onDetalle={(evento) => alAbrirDetalle(movimiento, evento)}
+    />
+  );
 
   return (
     <Card
@@ -167,18 +196,36 @@ export default function MovimientosContablesSection({
       {!cargando &&
         !error &&
         (movimientosFiltrados.length > 0 ? (
-          <ul
-            aria-label="Movimientos de todos los bolsillos"
-            className="divide-y divide-border-line/50 px-5"
-          >
-            {movimientosFiltrados.map((movimiento) => (
-              <MovimientoItem
-                key={movimiento.idMovimiento ?? movimiento.id}
-                movimiento={movimiento}
-                onDetalle={(evento) => alAbrirDetalle(movimiento, evento)}
-              />
+          <div className="space-y-3 px-5 pb-4">
+            {movimientosMesActual.length > 0 && (
+              <ul aria-label="Movimientos del mes actual" className="divide-y divide-border-line/50">
+                {movimientosMesActual.map(renderizarMovimiento)}
+              </ul>
+            )}
+            {[...movimientosAnteriores.entries()].sort(([anioA], [anioB]) => anioB.localeCompare(anioA)).map(([anio, meses]) => (
+              <details key={anio} className="rounded-xl border border-border-line/50 bg-bg-cream/40 px-3">
+                <summary className="cursor-pointer py-3 font-semibold text-bg-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary">
+                  {anio} <span className="text-sm font-normal text-slate-text">· { [...meses.values()].reduce((total, lista) => total + lista.length, 0) } movimientos</span>
+                </summary>
+                <div className="space-y-2 pb-3">
+                  {[...meses.entries()].sort(([mesA], [mesB]) => mesB.localeCompare(mesA)).map(([mes, lista]) => {
+                    const fechaMes = new Date(Date.UTC(Number(anio), Number(mes) - 1, 1));
+                    const nombreMes = new Intl.DateTimeFormat("es-CO", { month: "long", timeZone: "UTC" }).format(fechaMes);
+                    return (
+                      <details key={`${anio}-${mes}`} className="rounded-lg border border-border-line/40 bg-white/50 px-3">
+                        <summary className="cursor-pointer py-2.5 text-sm font-medium capitalize text-bg-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary">
+                          {nombreMes} {anio} <span className="font-normal text-slate-text">· {lista.length}</span>
+                        </summary>
+                        <ul aria-label={`Movimientos de ${nombreMes} ${anio}`} className="divide-y divide-border-line/50">
+                          {lista.map(renderizarMovimiento)}
+                        </ul>
+                      </details>
+                    );
+                  })}
+                </div>
+              </details>
             ))}
-          </ul>
+          </div>
         ) : (
           <p className="px-5 py-10 text-center text-slate-text">
             {busqueda ? "No hay movimientos que coincidan con la búsqueda." : "Sin movimientos registrados en este filtro."}

@@ -129,7 +129,7 @@ export default function BolsillosContablesCondiciones({
         )}
         {seccionAbierta === "tarjeta" ? (
           <TarjetasPage compacto />
-        ) : seccionAbierta === "bolsillos" && bolsillos.length > 0 ? (
+        ) : seccionAbierta === "bolsillos" ? (
           <BolsillosContablesCards
             bolsillos={bolsillos}
             resumenes={resumenes}
