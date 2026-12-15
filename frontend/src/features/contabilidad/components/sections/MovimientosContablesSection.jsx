@@ -6,10 +6,12 @@
  * @estados    Ninguno
  * @usadoPor   ContabilidadPage
  */
+import { useMemo, useState } from "react";
 import { Card } from "../../../../components/ui";
-import { Plus } from "lucide-react";
+import { Plus, Search, X } from "lucide-react";
 import MovimientoItem from "../cards/MovimientoItem";
 import { AlertaGlobal } from "../../../../features/error";
+import { useUsuarioActivo } from "../../../../context/UsuarioActivoContext";
 
 const TONOS_FILTRO = {
   INGRESO: {
@@ -51,6 +53,35 @@ export default function MovimientosContablesSection({
   alAbrirMovimiento,
   alAbrirDetalle,
 }) {
+  const { usuario } = useUsuarioActivo();
+  const [busqueda, setBusqueda] = useState("");
+  const movimientosFiltrados = useMemo(() => {
+    const normalizar = (valor) => String(valor ?? "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLocaleLowerCase("es")
+      .trim();
+    const consulta = normalizar(busqueda);
+    if (!consulta) return movimientos;
+    const nombreUsuario = usuario?.nombre || usuario?.nombreCompleto || "";
+    return movimientos.filter((movimiento) => {
+      const campos = [
+        movimiento.fecha,
+        movimiento.valor ?? movimiento.monto,
+        movimiento.descripcion ?? movimiento.concepto,
+        movimiento.nota,
+        movimiento.referencia,
+        movimiento.tipo,
+        movimiento.ambito,
+        movimiento.categoria,
+        movimiento.medio_pago,
+        nombreUsuario,
+        movimiento.tercero_nombre,
+      ];
+      return campos.some((campo) => normalizar(campo).includes(consulta));
+    });
+  }, [movimientos, usuario, busqueda]);
+
   return (
     <Card
       como="section"
@@ -105,6 +136,21 @@ export default function MovimientosContablesSection({
           );
         })}
       </div>
+      <label className="relative mx-5 my-3 block">
+        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-text" aria-hidden="true" />
+        <span className="sr-only">Buscar movimientos</span>
+        <input
+          value={busqueda}
+          onChange={(evento) => setBusqueda(evento.target.value)}
+          placeholder="Buscar movimientos por fecha, valor, descripción, tipo, categoría, medio de pago o nombres"
+          className="min-h-11 w-full rounded-xl border border-border-line bg-bg-cream pl-10 pr-10 text-sm text-bg-dark placeholder:text-slate-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+        />
+        {busqueda && (
+          <button type="button" onClick={() => setBusqueda("")} aria-label="Limpiar búsqueda de movimientos" className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-text hover:bg-white">
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
+      </label>
       <AlertaGlobal
         tipo="error"
         mensaje={error}
@@ -120,12 +166,12 @@ export default function MovimientosContablesSection({
       )}
       {!cargando &&
         !error &&
-        (movimientos.length > 0 ? (
+        (movimientosFiltrados.length > 0 ? (
           <ul
             aria-label="Movimientos de todos los bolsillos"
             className="divide-y divide-border-line/50 px-5"
           >
-            {movimientos.map((movimiento) => (
+            {movimientosFiltrados.map((movimiento) => (
               <MovimientoItem
                 key={movimiento.idMovimiento ?? movimiento.id}
                 movimiento={movimiento}
@@ -135,7 +181,7 @@ export default function MovimientosContablesSection({
           </ul>
         ) : (
           <p className="px-5 py-10 text-center text-slate-text">
-            Sin movimientos registrados en este filtro.
+            {busqueda ? "No hay movimientos que coincidan con la búsqueda." : "Sin movimientos registrados en este filtro."}
           </p>
         ))}
     </Card>
