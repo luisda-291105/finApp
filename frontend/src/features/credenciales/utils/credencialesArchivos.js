@@ -161,7 +161,7 @@ function protegerFormula(valor) {
 
 function nombreArchivo(extension) {
   const fecha = new Date().toISOString().slice(0, 10);
-  return `finapp-credenciales-${fecha}.${extension}`;
+  return `credenciales-finapp-${fecha}.${extension}`;
 }
 
 function descargarBlob(blob, nombre) {

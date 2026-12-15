@@ -8,6 +8,8 @@ import {
 } from "../../../../utils/formatoPesos";
 import { AlertaGlobal } from "../../../../features/error";
 import { obtenerOrigenes } from "../../utils/contabilidadHelpers";
+import { SelectorCatalogo } from "../../../../components/ui/SelectorMedioPago";
+import useCatalogoTiposBolsillo from "../../hooks/useCatalogoTiposBolsillo";
 
 export default function ModalBolsillo({
   abierto,
@@ -23,20 +25,21 @@ export default function ModalBolsillo({
 }) {
   const [nombre, setNombre] = useState("");
   const [montoObjetivo, setMontoObjetivo] = useState("0");
+  const [tipo, setTipo] = useState("AHORRO");
   const [estado, setEstado] = useState(true);
   const [descripcion, setDescripcion] = useState("");
   const [origenes, setOrigenes] = useState([]);
   const [nuevoOrigen, setNuevoOrigen] = useState("");
-  const [confirmarConversion, setConfirmarConversion] = useState(false);
   const [editandoObjetivo, setEditandoObjetivo] = useState(false);
   const [error, setError] = useState("");
   const [ocupado, setOcupado] = useState(false);
+  const { tiposBolsillo, cargandoTiposBolsillo, agregarTipoBolsillo } = useCatalogoTiposBolsillo();
 
   useEffect(() => {
     if (!abierto) return;
     setNombre(bolsillo?.nombre || "");
+    setTipo(bolsillo?.tipo || "AHORRO");
     setMontoObjetivo(formatearPesos(bolsillo?.montoObjetivo ?? 0));
-    setConfirmarConversion(false);
     setEditandoObjetivo(false);
     setEstado(bolsillo?.estado !== false);
     setDescripcion(bolsillo?.descripcion ?? "");
@@ -66,14 +69,8 @@ export default function ModalBolsillo({
       setError("Escribe el nombre del bolsillo.");
       return;
     }
-    const tipoActual = String(bolsillo?.tipo || "")
-      .trim()
-      .toUpperCase();
-    const requiereConversion = modo === "editar" && tipoActual !== "AHORRO";
-    if (requiereConversion && !confirmarConversion) {
-      setError(
-        "Confirma la conversión de este bolsillo a AHORRO para continuar.",
-      );
+    if (!tipo.trim()) {
+      setError("Selecciona el tipo del bolsillo.");
       return;
     }
     const objetivo = parsearPesos(montoObjetivo);
@@ -86,7 +83,7 @@ export default function ModalBolsillo({
     try {
       await alGuardar({
         nombre: nombre.trim(),
-        tipo: "AHORRO",
+        tipo: tipo.trim(),
         montoObjetivo: objetivo,
         ...(modo === "editar"
           ? {
@@ -103,12 +100,6 @@ export default function ModalBolsillo({
       setOcupado(false);
     }
   };
-
-  const bolsilloLegado =
-    modo === "editar" &&
-    String(bolsillo?.tipo || "")
-      .trim()
-      .toUpperCase() !== "AHORRO";
 
   const eliminar = async () => {
     setOcupado(true);
@@ -183,30 +174,18 @@ export default function ModalBolsillo({
               className="mt-1.5 min-h-11 w-full rounded-xl border border-border-line bg-bg-cream px-3.5 text-sm text-bg-dark outline-none placeholder:text-slate-text focus:border-emerald-primary focus:ring-2 focus:ring-emerald-primary/20 disabled:opacity-50"
             />
           </label>
-          <p className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">
-            Tipo del bolsillo: <strong>AHORRO</strong>
-          </p>
-          {bolsilloLegado && (
-            <div className="space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
-              <p role="status">
-                Este bolsillo es de tipo {String(bolsillo?.tipo).toUpperCase()}.
-                Debe convertirse a AHORRO para poder guardar cambios.
-              </p>
-              <label className="flex items-start gap-2 font-medium">
-                <input
-                  type="checkbox"
-                  checked={confirmarConversion}
-                  onChange={(evento) => {
-                    setConfirmarConversion(evento.target.checked);
-                    setError("");
-                  }}
-                  disabled={ocupado}
-                  className="mt-0.5 h-4 w-4 accent-amber-700"
-                />
-                <span>Confirmo convertir este bolsillo a AHORRO.</span>
-              </label>
-            </div>
-          )}
+          <label htmlFor="tipo-bolsillo" className="block text-sm font-medium text-bg-dark">Tipo del bolsillo</label>
+          <SelectorCatalogo
+            id="tipo-bolsillo"
+            entidad="tipo de bolsillo"
+            placeholder={cargandoTiposBolsillo ? "Cargando tipos de bolsillo…" : "Selecciona un tipo de bolsillo"}
+            permitirVacio={false}
+            value={tipo}
+            onChange={(valor) => { setTipo(valor); setError(""); }}
+            opciones={tiposBolsillo}
+            alCrear={agregarTipoBolsillo}
+            disabled={ocupado || cargandoTiposBolsillo}
+          />
           <label className="block text-sm font-medium text-bg-dark">
             Monto objetivo (COP)
             <input

@@ -12,6 +12,10 @@ import DashboardUserModal from "../components/layout/DashboardUserModal";
 import SidebarNavContenido from "../components/layout/SidebarNavContenido";
 import Container from "../components/layout/Container";
 import { AsistenteAyudaModal } from "../features/asistenteia";
+import {
+  CentroNotificacionesModal,
+  ToastNotificaciones,
+} from "../features/notificaciones";
 import { useTema } from "../context/TemaContext";
 import { LimiteDeError } from "../features/error";
 
@@ -129,9 +133,11 @@ export default function DashboardLayout() {
   const [mobileMenuAbierto, setMobileMenuAbierto] = useState(false);
   const [userModalAbierto, setUserModalAbierto] = useState(false);
   const [ayudaAbierta, setAyudaAbierta] = useState(false);
+  const [notificacionesAbierto, setNotificacionesAbierto] = useState(false);
 
   const bottomNavMenuRef = useRef(null);
   const asistenteTriggerRef = useRef(null);
+  const notificacionesTriggerRef = useRef(null);
   const cierreDetalleRef = useRef(null);
   // Recuerdo del último foco dentro de una navegación (`{ origen, nodo }`): permite saber, al
   // cruzar, si el elemento enfocado pertenecía a la navegación que se desmonta (M5 del plan 011).
@@ -149,6 +155,8 @@ export default function DashboardLayout() {
   // Sirve a los dos disparadores: el menú de móvil y la navegación lateral (≥768px).
   const alAbrirUserModal = () => {
     setMobileMenuAbierto(false);
+    setAyudaAbierta(false);
+    setNotificacionesAbierto(false);
     setUserModalAbierto(true);
   };
   const alCerrarUserModal = () => setUserModalAbierto(false);
@@ -156,10 +164,19 @@ export default function DashboardLayout() {
   const registrarCierreDetalle = useCallback((cerrar) => {
     cierreDetalleRef.current = cerrar;
   }, []);
+  const alAbrirNotificaciones = () => {
+    cierreDetalleRef.current?.();
+    setMobileMenuAbierto(false);
+    setUserModalAbierto(false);
+    setAyudaAbierta(false);
+    setNotificacionesAbierto(true);
+  };
+  const alCerrarNotificaciones = () => setNotificacionesAbierto(false);
   const alAbrirAsistente = () => {
     cierreDetalleRef.current?.();
     setMobileMenuAbierto(false);
     setUserModalAbierto(false);
+    setNotificacionesAbierto(false);
     setAyudaAbierta(true);
   };
   const alCerrarAsistente = () => setAyudaAbierta(false);
@@ -217,6 +234,9 @@ export default function DashboardLayout() {
           colapsada={sidebarColapsada}
           alToggleColapso={toggleSidebar}
           alAbrirUserModal={alAbrirUserModal}
+          alAbrirNotificaciones={alAbrirNotificaciones}
+          notificacionesAbierto={notificacionesAbierto}
+          notificacionesTriggerRef={notificacionesTriggerRef}
         />
       )}
 
@@ -270,6 +290,8 @@ export default function DashboardLayout() {
         >
           <SidebarNavContenido
             alAbrirUserModal={alAbrirUserModal}
+            alAbrirNotificaciones={alAbrirNotificaciones}
+            notificacionesAbierto={notificacionesAbierto}
             alCerrarSidebar={() => setMobileMenuAbierto(false)}
             temaClaro={temaClaro}
           />
@@ -284,6 +306,14 @@ export default function DashboardLayout() {
         alCerrar={alCerrarUserModal}
         triggerRef={bottomNavMenuRef}
       />
+
+      <CentroNotificacionesModal
+        abierto={notificacionesAbierto}
+        alCerrar={alCerrarNotificaciones}
+        triggerRef={isMobile ? bottomNavMenuRef : notificacionesTriggerRef}
+      />
+
+      <ToastNotificaciones alAbrirBandeja={alAbrirNotificaciones} />
 
       <AsistenteAyudaModal
         abierto={ayudaAbierta}

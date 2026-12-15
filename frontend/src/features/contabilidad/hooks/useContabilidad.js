@@ -14,9 +14,15 @@ import {
   listarMovimientos,
   obtenerResumenGlobal,
   obtenerResumenesBolsillos,
+  recuperarMovimiento as recuperarMovimientoService,
 } from "../services/movimientosService";
 import { obtenerTarjetasPorUsuario } from "../tarjetas/services/tarjetasService";
-import { crearTercero, listarTerceros } from "../services/tercerosService";
+import {
+  actualizarTercero as actualizarTerceroService,
+  crearTercero,
+  eliminarTercero as eliminarTerceroService,
+  listarTerceros,
+} from "../services/tercerosService";
 import { moverCorreoAPapelera } from "../../correos/services/papeleraService";
 import { referenciaGmailMovimiento } from "../utils/contabilidadHelpers";
 import { useMesActual } from "./useMesActual";
@@ -80,6 +86,31 @@ export default function useContabilidad() {
       ),
     ]);
     return terceroNormalizado;
+  };
+
+  const actualizarTercero = async (idTercero, datos) => {
+    const respuesta = await actualizarTerceroService(idTercero, datos);
+    const tercero = respuesta?.datos || respuesta?.data || respuesta;
+    if (!tercero?.idTercero && !tercero?.id) {
+      throw new Error("No se pudo actualizar el tercero.");
+    }
+    const normalizado = {
+      ...tercero,
+      idTercero: tercero.idTercero ?? tercero.id,
+    };
+    setTerceros((actuales) => actuales.map((actual) =>
+      String(actual?.idTercero ?? actual?.id) === String(idTercero)
+        ? normalizado
+        : actual,
+    ));
+    return normalizado;
+  };
+
+  const eliminarTercero = async (idTercero) => {
+    await eliminarTerceroService(idTercero);
+    setTerceros((actuales) => actuales.filter(
+      (tercero) => String(tercero?.idTercero ?? tercero?.id) !== String(idTercero),
+    ));
   };
 
   useEffect(() => {
@@ -337,8 +368,13 @@ export default function useContabilidad() {
     setMovimientoEditando(movimiento);
     setCrearMovimientoAbierto(true);
   };
-  const confirmarEliminarMovimiento = async () => {
+  const confirmarEliminarMovimiento = async (motivoAnulacion) => {
     if (!movimientoEliminando) return false;
+    const motivo = String(motivoAnulacion || "").trim();
+    if (!motivo) {
+      setErrorEliminarMovimiento("Escribe el motivo de anulación.");
+      return false;
+    }
     setEliminandoMovimiento(true);
     setErrorEliminarMovimiento("");
     setRequierePermisoGmail(false);
@@ -351,12 +387,13 @@ export default function useContabilidad() {
       }
       await eliminarMovimiento(
         movimientoEliminando.idMovimiento ?? movimientoEliminando.id,
+        motivo,
       );
       setRespuesta({
         tipo: "exito",
         mensaje: gmail
-          ? "Correo movido a la papelera y movimiento eliminado."
-          : "Movimiento eliminado.",
+          ? "Correo movido a la papelera y movimiento anulado."
+          : "Movimiento anulado y conservado en el historial.",
       });
       setMovimientoEliminando(null);
       setRevisionMovimientos((revision) => revision + 1);
@@ -370,6 +407,18 @@ export default function useContabilidad() {
       return false;
     } finally {
       setEliminandoMovimiento(false);
+    }
+  };
+
+  const recuperarMovimiento = async (idMovimiento) => {
+    try {
+      const resultado = await recuperarMovimientoService(idMovimiento);
+      setRespuesta({ tipo: "exito", mensaje: resultado?.mensaje || "Movimiento recuperado correctamente." });
+      setRevisionMovimientos((revision) => revision + 1);
+      return true;
+    } catch (fallo) {
+      setRespuesta({ tipo: "error", mensaje: fallo?.message || "No se pudo recuperar el movimiento." });
+      return false;
     }
   };
 
@@ -406,6 +455,8 @@ export default function useContabilidad() {
     tarjetas,
     terceros,
     registrarTercero,
+    actualizarTercero,
+    eliminarTercero,
     cargandoBolsillos,
     errorBolsillos,
     modalBolsillo,
@@ -418,6 +469,7 @@ export default function useContabilidad() {
     guardarMovimiento,
     editarMovimiento,
     confirmarEliminarMovimiento,
+    recuperarMovimiento,
     recargarMovimientos,
   };
 }

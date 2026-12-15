@@ -13,7 +13,9 @@ import {
   useMemo,
   useRef,
   useState,
+  useEffect,
 } from "react";
+import { registrarNotificacionBandeja } from "../services/notificacionesBandeja";
 import {
   NotificacionLateral,
   PilaNotificacionesLaterales,
@@ -30,6 +32,12 @@ const alertasNoOp = Object.freeze({
 const AlertasContext = createContext(alertasNoOp);
 
 let contadorId = 0;
+const DURACION_POR_TIPO = {
+  error: 8000,
+  advertencia: 6500,
+  exito: 4500,
+};
+
 function crearId() {
   contadorId += 1;
   return `alerta-${Date.now()}-${contadorId}`;
@@ -39,6 +47,16 @@ function crearId() {
 export function AlertasProvider({ children }) {
   const [alertas, setAlertas] = useState([]);
   const temporizadoresRef = useRef(new Map());
+
+  useEffect(
+    () => () => {
+      temporizadoresRef.current.forEach((temporizador) =>
+        window.clearTimeout(temporizador),
+      );
+      temporizadoresRef.current.clear();
+    },
+    [],
+  );
 
   const limpiarTemporizador = useCallback((id) => {
     const temporizador = temporizadoresRef.current.get(id);
@@ -74,6 +92,19 @@ export function AlertasProvider({ children }) {
         mensaje: texto,
         alCerrar: opciones.alCerrar,
       };
+      const asuntoPorTipo = {
+        error: "Alerta de error",
+        advertencia: "Alerta",
+        exito: "Operación completada",
+      };
+      registrarNotificacionBandeja({
+        id,
+        tipo: alerta.tipo,
+        asunto: opciones.asunto || asuntoPorTipo[alerta.tipo] || "Aviso de FinApp",
+        mensaje: texto,
+        fecha: new Date().toISOString(),
+        origen: "aplicacion",
+      });
       setAlertas((actuales) => {
         const sinDuplicada = opciones.id
           ? actuales.filter((item) => item.id !== opciones.id)
@@ -81,13 +112,15 @@ export function AlertasProvider({ children }) {
         return [...sinDuplicada, alerta];
       });
       limpiarTemporizador(id);
-      if (Number.isFinite(opciones.duracionMs) && opciones.duracionMs > 0) {
-        const temporizador = window.setTimeout(
-          () => cerrarAlerta(id),
-          opciones.duracionMs,
-        );
-        temporizadoresRef.current.set(id, temporizador);
-      }
+      const duracionMs =
+        Number.isFinite(opciones.duracionMs) && opciones.duracionMs > 0
+          ? opciones.duracionMs
+          : DURACION_POR_TIPO[alerta.tipo] || DURACION_POR_TIPO.advertencia;
+      const temporizador = window.setTimeout(
+        () => cerrarAlerta(id),
+        duracionMs,
+      );
+      temporizadoresRef.current.set(id, temporizador);
       return id;
     },
     [cerrarAlerta, limpiarTemporizador],

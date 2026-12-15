@@ -58,7 +58,7 @@ export default function BolsilloCard({
       como="button"
       type="button"
       onClick={onDetalle}
-      className="flex min-h-64 w-full flex-col justify-between gap-4 border border-border-line/40 p-5 text-left transition hover:-translate-y-0.5 hover:border-emerald-primary/40 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+      className="hover-azul flex min-h-64 w-full flex-col justify-between gap-4 border border-border-line/40 p-5 text-left transition hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
       aria-label={`Abrir bolsillo ${bolsillo.nombre}, ${formatoMoneda.format(monto)}, tipo ${bolsillo.tipo || tipo}, ${etiquetaMovimientos}, ${meta > 0 ? `meta ${formatoMoneda.format(meta)}` : "sin meta definida"}`}
     >
       <div className="space-y-3">

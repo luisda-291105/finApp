@@ -96,7 +96,7 @@ export default function BolsillosFijosCard({
           aria-label="Ver detalle del balance del mes"
           className="flex min-w-0 items-center gap-2 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary disabled:cursor-not-allowed disabled:opacity-60 max-[480px]:flex-col max-[480px]:items-center max-[480px]:gap-1 max-[480px]:text-center sm:gap-3"
         >
-          <span className={`resumen-valor grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-slate-800 sm:h-10 sm:w-10 ${tonoBalance}`}>
+          <span className={`resumen-valor grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-bg-cream sm:h-10 sm:w-10 ${tonoBalance}`}>
             <Scale className="resumen-valor h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
           </span>
           <span className="flex min-w-0 flex-col gap-0.5">

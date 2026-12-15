@@ -18,7 +18,6 @@ import DetalleBalanceModal from "../components/modals/DetalleBalanceModal";
 import DetalleTipoMovimientoModal from "../components/modals/DetalleTipoMovimientoModal";
 import DetalleMovimientoModal from "../components/modals/DetalleMovimientoModal";
 import ModalCrearMovimientoContable from "../components/modals/ModalCrearMovimientoContable";
-import ModalMovimientosPorRevisar from "../components/modals/ModalMovimientosPorRevisar";
 import MovimientosContablesSection from "../components/sections/MovimientosContablesSection";
 import useContabilidad from "../hooks/useContabilidad";
 import { actualizarMovimiento } from "../services/movimientosService";
@@ -42,9 +41,7 @@ export default function ContabilidadPage() {
   const [movimientoDetalle, setMovimientoDetalle] = useState(null);
   const [balanceAbierto, setBalanceAbierto] = useState(false);
   const [tipoMovimientoDetalle, setTipoMovimientoDetalle] = useState(null);
-  const [bandejaRevisionAbierta, setBandejaRevisionAbierta] = useState(false);
-  const [recargaRevision, setRecargaRevision] = useState(0);
-  const [movimientoEliminadoBandeja, setMovimientoEliminadoBandeja] = useState(null);
+  const [motivoAnulacion, setMotivoAnulacion] = useState("");
   const {
     navigate,
     usuario,
@@ -78,6 +75,8 @@ export default function ContabilidadPage() {
     tarjetas,
     terceros,
     registrarTercero,
+    actualizarTercero,
+    eliminarTercero,
     cargandoBolsillos,
     errorBolsillos,
     modalBolsillo,
@@ -89,6 +88,7 @@ export default function ContabilidadPage() {
     borrarBolsillo,
     guardarMovimiento,
     confirmarEliminarMovimiento,
+    recuperarMovimiento,
     recargarMovimientos,
   } = useContabilidad();
 
@@ -117,7 +117,7 @@ export default function ContabilidadPage() {
       });
       setRequierePermisoGmail(false);
       setAvisoPermisoGmail(
-        "Permiso autorizado. Confirma de nuevo para mover el correo y eliminar el movimiento.",
+        "Permiso autorizado. Confirma de nuevo para mover el correo y anular el movimiento.",
       );
     } catch (fallo) {
       setErrorEliminarMovimiento(
@@ -129,6 +129,7 @@ export default function ContabilidadPage() {
   };
 
   const prepararEliminacionMovimiento = (movimiento) => {
+    setMotivoAnulacion("");
     setErrorEliminarMovimiento("");
     setRequierePermisoGmail(false);
     setRequiereReconexionGmail(false);
@@ -219,12 +220,6 @@ export default function ContabilidadPage() {
     ? bolsillosConSaldo
     : bolsillosConSaldo.filter((bolsillo) => bolsillo.estado !== false);
   const filtrosMovimiento = crearFiltrosMovimiento(bolsillos);
-  const cantidadPorRevisar = Number(resumenMensual?.porRevisar ?? 0);
-
-  const guardarMovimientoYActualizarRevision = async (movimiento) => {
-    await guardarMovimiento(movimiento);
-    setRecargaRevision((actual) => actual + 1);
-  };
   const abrirMovimiento = () => {
     if (!usuario?.idUsuario) {
       navigate("/", { replace: true });
@@ -263,11 +258,8 @@ export default function ContabilidadPage() {
     <MovimientosBolsilloProvider bolsillos={bolsillos} revision={revisionMovimientos}>
     <section aria-labelledby="contabilidad-titulo" className="space-y-6 pt-6">
       <ContabilidadHeader
-        cantidadPorRevisar={cantidadPorRevisar}
-        alAbrirRevision={() => {
-          setMovimientoEliminadoBandeja(null);
-          setBandejaRevisionAbierta(true);
-        }}
+        movimientos={movimientos}
+        alImportar={recargarMovimientos}
       />
       <BolsillosContablesCondiciones
         bolsillos={bolsillos}
@@ -281,6 +273,10 @@ export default function ContabilidadPage() {
         alAbrirDetalle={abrirDetalleBolsillo}
         alAbrirBalance={abrirDetalleBalance}
         alAbrirBolsillo={abrirBolsillo}
+        terceros={terceros}
+        alCrearTercero={registrarTercero}
+        alActualizarTercero={actualizarTercero}
+        alEliminarTercero={eliminarTercero}
       />
       <MovimientosContablesSection
         movimientos={movimientos}
@@ -391,6 +387,10 @@ export default function ContabilidadPage() {
         movimiento={movimientoDetalle}
         triggerRef={disparadorMovimientoRef}
         alCerrar={() => setMovimientoDetalle(null)}
+        alRecuperar={async () => {
+          const id = movimientoDetalle?.idMovimiento ?? movimientoDetalle?.id;
+          if (id && await recuperarMovimiento(id)) setMovimientoDetalle(null);
+        }}
         alEditar={() => {
           setMovimientoDetalle(null);
           setMovimientoEditando(movimientoDetalle);
@@ -414,35 +414,21 @@ export default function ContabilidadPage() {
           setCrearMovimientoAbierto(false);
           setMovimientoEditando(null);
         }}
-        alGuardar={guardarMovimientoYActualizarRevision}
-      />
-      <ModalMovimientosPorRevisar
-        abierto={bandejaRevisionAbierta}
-        bolsillos={bolsillos}
-        recarga={recargaRevision}
-        triggerRef={disparadorMovimientoRef}
-        alCerrar={() => setBandejaRevisionAbierta(false)}
-        alEditar={(movimiento) => {
-          setBandejaRevisionAbierta(false);
-          setMovimientoEditando(movimiento);
-          setCrearMovimientoAbierto(true);
-        }}
-        alConfirmar={recargarMovimientos}
-        movimientoEliminado={movimientoEliminadoBandeja}
-        alEliminar={(movimiento) => {
-          // La bandeja se mantiene abierta: al confirmar, la fila desaparece de la lista.
-          prepararEliminacionMovimiento(movimiento);
-        }}
+        alGuardar={guardarMovimiento}
       />
       <ModalDetalleRegistro
         abierto={Boolean(movimientoEliminando)}
-        titulo="Eliminar movimiento"
+        titulo="Anular movimiento"
         triggerRef={disparadorMovimientoRef}
-        alCerrar={() => !eliminandoMovimiento && setMovimientoEliminando(null)}
+        alCerrar={() => {
+          if (eliminandoMovimiento) return;
+          setMovimientoEliminando(null);
+          setMotivoAnulacion("");
+        }}
         ancho="max-w-md"
       >
         <p className="mb-4 text-sm text-slate-text">
-          ¿Eliminar el movimiento{" "}
+          ¿Anular el movimiento{" "}
           <strong className="text-bg-dark">
             {movimientoEliminando?.descripcion ||
               movimientoEliminando?.concepto ||
@@ -450,9 +436,28 @@ export default function ContabilidadPage() {
           </strong>
           ?{" "}
           {referenciaGmailMovimiento(movimientoEliminando)
-            ? "El correo asociado se moverá a la papelera de Gmail y podrás restaurarlo desde allí."
-            : "Esta acción no se puede deshacer."}
+            ? "El correo asociado se moverá a la papelera de Gmail y el movimiento quedará anulado en el historial."
+            : "El movimiento se conservará en el historial como anulado."}
         </p>
+        <label
+          htmlFor="motivo-anulacion-movimiento"
+          className="mb-4 block text-sm font-medium text-bg-dark"
+        >
+          Motivo de anulación <span className="text-red-700">*</span>
+          <textarea
+            id="motivo-anulacion-movimiento"
+            required
+            maxLength={1000}
+            rows={3}
+            value={motivoAnulacion}
+            onChange={(evento) => {
+              setMotivoAnulacion(evento.target.value);
+              setErrorEliminarMovimiento("");
+            }}
+            placeholder="Escribe por qué se anula este movimiento"
+            className="mt-1 w-full resize-y rounded-xl border border-border-line bg-white px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700"
+          />
+        </label>
         <AlertaGlobal
           tipo="error"
           mensaje={errorEliminarMovimiento}
@@ -485,23 +490,26 @@ export default function ContabilidadPage() {
           <button
             type="button"
             disabled={eliminandoMovimiento}
-            onClick={() => setMovimientoEliminando(null)}
+            onClick={() => {
+              setMovimientoEliminando(null);
+              setMotivoAnulacion("");
+            }}
             className="min-h-10 rounded-xl border border-border-line px-4 text-sm font-medium text-bg-dark hover:bg-bg-cream disabled:opacity-50"
           >
             Cancelar
           </button>
           <button
             type="button"
-            disabled={eliminandoMovimiento}
+            disabled={eliminandoMovimiento || !motivoAnulacion.trim()}
             onClick={async () => {
-              const idEliminado = movimientoEliminando?.idMovimiento;
-              const confirmado = await confirmarEliminarMovimiento();
-              if (confirmado && idEliminado)
-                setMovimientoEliminadoBandeja(idEliminado);
+              const confirmado = await confirmarEliminarMovimiento(motivoAnulacion);
+              if (confirmado) {
+                setMotivoAnulacion("");
+              }
             }}
             className="min-h-10 rounded-xl bg-red-700 px-4 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-50"
           >
-            {eliminandoMovimiento ? "Eliminando…" : "Eliminar movimiento"}
+            {eliminandoMovimiento ? "Anulando…" : "Anular movimiento"}
           </button>
         </div>
       </ModalDetalleRegistro>

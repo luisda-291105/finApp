@@ -17,14 +17,55 @@ def inicializar_esquema() -> None:
     """Crea tablas faltantes y migra los teléfonos al arreglo JSON de contacto."""
     rutas = (
         BACKEND_DIR / "scripts" / "create_usuario.sql",
+        BACKEND_DIR / "scripts" / "catalogos_01.sql",
+        BACKEND_DIR / "scripts" / "terceros_01.sql",
+        BACKEND_DIR / "scripts" / "movimientos_contables_01.sql",
         BACKEND_DIR / "scripts" / "contactos_boveda_01.sql",
     )
     with engine.begin() as db:
+        columnas_movimientos = {
+            fila[0]
+            for fila in db.execute(
+                text(
+                    "SELECT COLUMN_NAME FROM information_schema.columns "
+                    "WHERE table_schema = DATABASE() AND table_name = 'movimientos_contables'"
+                )
+            ).all()
+        }
+        # El esquema anterior usaba otras columnas; CREATE TABLE IF NOT EXISTS no lo migraba.
+        if columnas_movimientos and "fecha" not in columnas_movimientos:
+            total = int(
+                db.execute(
+                    text("SELECT COUNT(*) FROM movimientos_contables")
+                ).scalar_one()
+            )
+            if total == 0:
+                db.exec_driver_sql("DROP TABLE movimientos_contables")
+            else:
+                logger.warning(
+                    "No se migró movimientos_contables: conserva %s filas del esquema anterior.",
+                    total,
+                )
+
         for ruta in rutas:
             contenido = ruta.read_text(encoding="utf-8")
             for sentencia in contenido.split(";"):
                 if sentencia.strip():
                     db.exec_driver_sql(sentencia)
+
+        columnas_movimientos = {
+            fila[0]
+            for fila in db.execute(
+                text(
+                    "SELECT COLUMN_NAME FROM information_schema.columns "
+                    "WHERE table_schema = DATABASE() AND table_name = 'movimientos_contables'"
+                )
+            ).all()
+        }
+        if "recuperado_en" not in columnas_movimientos:
+            db.exec_driver_sql(
+                "ALTER TABLE movimientos_contables ADD COLUMN recuperado_en DATETIME NULL"
+            )
 
         columnas_contacto = {
             fila[0]

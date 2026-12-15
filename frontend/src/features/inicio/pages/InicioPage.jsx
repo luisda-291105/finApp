@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTema } from "../../../context/TemaContext";
+import { useAlertas } from "../../../context/AlertasContext";
 import {
   ChevronDown,
   ChevronRight,
@@ -23,6 +24,7 @@ import { listarCuentasGmail } from "../../../services/gmailServicio";
 export default function InicioPage() {
   const { tema } = useTema();
   const temaOscuro = tema === "oscuro";
+  const { mostrarAlerta } = useAlertas();
   const {
     usuario,
     navigate,
@@ -76,6 +78,18 @@ export default function InicioPage() {
     }
     setPreferenciasAgrupacionCargadas(clavePreferenciasAgrupacion);
   }, [clavePreferenciasAgrupacion]);
+
+  useEffect(() => {
+    if (!errorPersistencia || modalAbierto || muestraDetalle) return;
+    mostrarAlerta(errorPersistencia, { tipo: "error" });
+    setErrorPersistencia("");
+  }, [
+    errorPersistencia,
+    modalAbierto,
+    muestraDetalle,
+    mostrarAlerta,
+    setErrorPersistencia,
+  ]);
 
   useEffect(() => {
     if (
@@ -388,14 +402,7 @@ export default function InicioPage() {
           </div>
         </header>
 
-        {errorPersistencia && !modalAbierto && !muestraDetalle && (
-          <p
-            role="alert"
-            className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-          >
-            {errorPersistencia}
-          </p>
-        )}
+
         {cargandoMuestras && (
           <p role="status" className="text-sm text-slate-text">
             Cargando tus muestras guardadas…

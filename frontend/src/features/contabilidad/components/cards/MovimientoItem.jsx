@@ -20,12 +20,21 @@ export default function MovimientoItem({ movimiento, onDetalle }) {
   const tono = anulado
     ? "text-slate-text"
     : ingreso
-    ? "text-emerald-primary"
-    : esBolsillo
-      ? "text-cat-income"
-      : tipo === "GASTO" || tipo === "TRANSFERENCIA"
-        ? "text-cat-expense"
-        : "text-slate-text";
+      ? "text-emerald-primary"
+      : esBolsillo
+        ? "text-cat-income"
+        : tipo === "GASTO" || tipo === "TRANSFERENCIA"
+          ? "text-cat-expense"
+          : "text-slate-text";
+  const hoverTono = anulado
+    ? "hover:bg-bg-cream/70"
+    : ingreso
+      ? "hover:bg-emerald-primary/10"
+      : esBolsillo
+        ? "hover:bg-cat-income/10"
+        : tipo === "GASTO" || tipo === "TRANSFERENCIA"
+          ? "hover:bg-cat-expense/10"
+          : "hover:bg-bg-cream/70";
   const titulo = nombreMovimiento(movimiento);
   const monto = Number(movimiento.valor ?? movimiento.monto) || 0;
   const fechaTexto = fechaMovimiento(movimiento.fecha);
@@ -47,7 +56,7 @@ export default function MovimientoItem({ movimiento, onDetalle }) {
         type="button"
         onClick={onDetalle}
         aria-label={`Ver detalle del movimiento ${titulo}`}
-        className="group grid w-full gap-3 rounded-xl p-2 text-left transition-colors hover:bg-bg-cream/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
+        className={`group grid w-full gap-3 rounded-xl p-2 text-left transition-colors ${hoverTono} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center`}
       >
         <div className="flex min-w-0 items-center gap-3">
           <span

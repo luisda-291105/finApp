@@ -22,7 +22,10 @@ export default function SelectorMedioPago({
   onChange,
   opciones = [],
   alCrear,
-  placeholder = "Selecciona un medio de pago",
+  entidad = "medio de pago",
+  placeholder,
+  permitirVacio = true,
+  disabled = false,
   className = "",
 }) {
   const [abierto, setAbierto] = useState(false);
@@ -67,7 +70,7 @@ export default function SelectorMedioPago({
       const creado = await alCrear(nombre);
       elegir(creado || nombre);
     } catch (error) {
-      setErrorCreacion(error?.message || "No se pudo registrar el medio de pago.");
+      setErrorCreacion(error?.message || `No se pudo registrar ${entidad}.`);
     } finally {
       setCreando(false);
     }
@@ -94,6 +97,7 @@ export default function SelectorMedioPago({
         type="button"
         aria-haspopup="dialog"
         aria-expanded={abierto}
+        disabled={disabled}
         onClick={() => setAbierto((actual) => !actual)}
         onKeyDown={(evento) => abierto && manejarEscape(evento)}
         className="mt-1 flex min-h-11 w-full items-center gap-2 rounded-xl border border-border-line bg-white px-3 text-left text-bg-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
@@ -103,21 +107,21 @@ export default function SelectorMedioPago({
           aria-hidden="true"
         />
         <span className={value ? "" : "text-slate-text"}>
-          {value || placeholder}
+          {value || placeholder || `Selecciona ${entidad}`}
         </span>
       </button>
 
       {abierto && (
         <div
           role="dialog"
-          aria-label="Elegir medio de pago"
+          aria-label={`Elegir ${entidad}`}
           onKeyDown={manejarEscape}
           className="absolute left-0 top-full z-20 mt-2 max-h-64 w-full overflow-y-auto rounded-2xl border border-border-line bg-white p-2 shadow-xl"
         >
           <input
-            aria-label="Buscar medio de pago"
+            aria-label={`Buscar ${entidad}`}
             maxLength={100}
-            placeholder="Busca o escribe un medio"
+            placeholder={`Busca o escribe ${entidad}`}
             value={filtro}
             onChange={(evento) => setFiltro(evento.target.value)}
             onKeyDown={(evento) => {
@@ -129,21 +133,24 @@ export default function SelectorMedioPago({
             className="min-h-10 w-full rounded-xl border border-border-line bg-white px-3 text-sm placeholder:text-slate-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
           />
 
-          <button
-            ref={primeraOpcionRef}
-            type="button"
-            aria-pressed={!value}
-            onClick={() => elegir("")}
-            className="mt-2 flex min-h-10 w-full items-center rounded-xl px-3 text-left text-sm text-bg-dark hover:bg-bg-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
-          >
-            Sin medio de pago
-          </button>
+          {permitirVacio && (
+            <button
+              ref={primeraOpcionRef}
+              type="button"
+              aria-pressed={!value}
+              onClick={() => elegir("")}
+              className="mt-2 flex min-h-10 w-full items-center rounded-xl px-3 text-left text-sm text-bg-dark hover:bg-bg-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+            >
+              Sin {entidad}
+            </button>
+          )}
 
-          {opcionesFiltradas.map((medio) => {
+          {opcionesFiltradas.map((medio, indice) => {
             const seleccionado = value === medio;
             return (
               <button
                 key={medio}
+                ref={!permitirVacio && indice === 0 ? primeraOpcionRef : undefined}
                 type="button"
                 aria-pressed={seleccionado}
                 onClick={() => elegir(medio)}
@@ -180,3 +187,5 @@ export default function SelectorMedioPago({
     </div>
   );
 }
+
+export { SelectorMedioPago as SelectorCatalogo };

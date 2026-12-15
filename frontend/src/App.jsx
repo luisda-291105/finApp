@@ -16,6 +16,7 @@ import { UsuarioActivoProvider } from "./context/UsuarioActivoContext";
 import { TemaProvider } from "./context/TemaContext";
 import { GmailProvider } from "./context/GmailContext";
 import { AlertasProvider } from "./context/AlertasContext";
+import { NotificacionesProvider } from "./context/NotificacionesContext";
 
 const PaginaLogin = lazy(() =>
   import("./features/auth").then(({ LoginPage }) => ({ default: LoginPage })),
@@ -128,7 +129,8 @@ export default function App() {
       <UsuarioActivoProvider>
         <GmailProvider>
           <AlertasProvider>
-            <Routes>
+            <NotificacionesProvider>
+              <Routes>
               <Route
                 path="/"
                 element={
@@ -213,7 +215,8 @@ export default function App() {
                   </LimiteDeError>
                 }
               />
-            </Routes>
+              </Routes>
+            </NotificacionesProvider>
           </AlertasProvider>
         </GmailProvider>
       </UsuarioActivoProvider>

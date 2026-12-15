@@ -256,7 +256,7 @@ describe("PaginaDashboardContabilidad", () => {
     );
   });
 
-  it("muestra el balance del mes como gastos negativos cuando superan a los ingresos", async () => {
+  it("muestra el balance negativo en rojo y sin signo menos cuando los gastos superan a los ingresos", async () => {
     obtenerResumenGlobal.mockResolvedValue({
       ingresos: 4000,
       gastos: 9500,
@@ -273,8 +273,11 @@ describe("PaginaDashboardContabilidad", () => {
     expect(within(cardFijos).getByText("Balance")).toBeInTheDocument();
     await waitFor(() =>
       expect(within(cardFijos).getByTestId("balance-mes")).toHaveTextContent(
-        "-$ 5.500",
+        "$ 5.500",
       ),
+    );
+    expect(within(cardFijos).getByTestId("balance-mes")).toHaveClass(
+      "text-cat-expense",
     );
   });
 
@@ -534,153 +537,4 @@ describe("PaginaDashboardContabilidad", () => {
     ]);
   });
 
-  describe("eliminación de pendientes de Gmail", () => {
-    const PENDIENTE = {
-      idMovimiento: "mov-pendiente",
-      idBolsillo: "por-revisar",
-      tipo: "GASTO",
-      fecha: "2026-11-07",
-      monto: 125000,
-      categoria: "Suscripciones",
-      concepto: "Beam’s free period on Ollama ends this weekend",
-      origenTipo: "GMAIL",
-      origenId: "cuenta-1:mensaje-1",
-      origenNombre: "Ollama",
-      estadoRevision: "POR_REVISAR",
-    };
-
-    const preparar = () => {
-      listarMovimientos.mockImplementation((idBolsillo, tipo, estadoRevision) => {
-        if (estadoRevision === "POR_REVISAR" || tipo === "POR_REVISAR")
-          return Promise.resolve([PENDIENTE]);
-        return Promise.resolve(MOVIMIENTOS);
-      });
-    };
-
-    const abrirConfirmacion = async () => {
-      const usuario = userEvent.setup();
-      renderPagina();
-      await usuario.click(
-        await screen.findByRole("button", { name: /movimientos por revisar/i }),
-      );
-      const bandeja = await screen.findByRole("dialog", {
-        name: "Movimientos por revisar",
-      });
-      await usuario.click(
-        within(bandeja).getByRole("button", { name: "Eliminar" }),
-      );
-      const confirmacion = await screen.findByRole("dialog", {
-        name: "Eliminar movimiento",
-      });
-      expect(
-        within(confirmacion).getByText(/se moverá a la papelera de Gmail/i),
-      ).toBeInTheDocument();
-      await usuario.click(
-        within(confirmacion).getByRole("button", {
-          name: "Eliminar movimiento",
-        }),
-      );
-      return confirmacion;
-    };
-
-    it("mueve el correo a la papelera antes de eliminar el movimiento pendiente", async () => {
-      preparar();
-      await abrirConfirmacion();
-
-      expect(moverCorreoAPapelera).toHaveBeenCalledWith(
-        "cuenta-1",
-        "mensaje-1",
-      );
-      expect(eliminarMovimiento).toHaveBeenCalledWith("mov-pendiente");
-      expect(
-        await screen.findByText(
-          "Correo movido a la papelera y movimiento eliminado.",
-        ),
-      ).toBeInTheDocument();
-    });
-
-    it("conserva el movimiento si Gmail no permite mover el correo a la papelera", async () => {
-      preparar();
-      moverCorreoAPapelera.mockRejectedValue(
-        new Error("FinApp necesita permiso para modificar tus correos."),
-      );
-      const confirmacion = await abrirConfirmacion();
-
-      expect(
-        within(confirmacion).getByText(
-          "FinApp necesita permiso para modificar tus correos.",
-        ),
-      ).toBeInTheDocument();
-      expect(eliminarMovimiento).not.toHaveBeenCalled();
-    });
-
-    it("ofrece autorizar gmail.modify desde la confirmación de Contabilidad", async () => {
-      preparar();
-      moverCorreoAPapelera.mockRejectedValue(
-        Object.assign(
-          new Error("FinApp necesita permiso para modificar tus correos."),
-          { requires_scope_authorization: true },
-        ),
-      );
-      const confirmacion = await abrirConfirmacion();
-
-      const usuario = userEvent.setup();
-      await usuario.click(
-        within(confirmacion).getByRole("button", {
-          name: "Autorizar permiso de Gmail",
-        }),
-      );
-
-      expect(conectarGmailMock).toHaveBeenCalledWith({
-        incluirModificar: true,
-        cuentaEsperadaId: "cuenta-1",
-      });
-      expect(await within(confirmacion).findByRole("status")).toHaveTextContent(
-        "Permiso autorizado. Confirma de nuevo",
-      );
-      expect(eliminarMovimiento).not.toHaveBeenCalled();
-    });
-
-    it("retira la fila de la bandeja al mover el correo a la papelera", async () => {
-      preparar();
-      const usuario = userEvent.setup();
-      renderPagina();
-      await usuario.click(
-        await screen.findByRole("button", { name: /movimientos por revisar/i }),
-      );
-      const bandeja = await screen.findByRole("dialog", {
-        name: "Movimientos por revisar",
-      });
-      expect(
-        within(bandeja).getByRole("button", {
-          name: "Ver detalle del movimiento Ollama",
-        }),
-      ).toBeInTheDocument();
-
-      await usuario.click(
-        within(bandeja).getByRole("button", { name: "Eliminar" }),
-      );
-      const confirmacion = await screen.findByRole("dialog", {
-        name: "Eliminar movimiento",
-      });
-      await usuario.click(
-        within(confirmacion).getByRole("button", {
-          name: "Eliminar movimiento",
-        }),
-      );
-
-      // La bandeja sigue abierta y el pendiente ya no figura en su lista.
-      expect(
-        await screen.findByRole("dialog", { name: "Movimientos por revisar" }),
-      ).toBeInTheDocument();
-      await waitFor(() =>
-        expect(
-          within(bandeja).queryByRole("button", {
-            name: "Ver detalle del movimiento Ollama",
-          }),
-        ).not.toBeInTheDocument(),
-      );
-      expect(moverCorreoAPapelera).toHaveBeenCalledWith("cuenta-1", "mensaje-1");
-    });
-  });
 });

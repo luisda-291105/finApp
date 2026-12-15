@@ -6,12 +6,13 @@
  * @estados    Ninguno
  * @usadoPor   ContabilidadPage
  */
-import { CreditCard, Landmark, Plus, Wallet } from "lucide-react";
+import { CreditCard, Landmark, Plus, UsersRound, Wallet } from "lucide-react";
 import { useRef, useState } from "react";
 import { Card } from "../../../../components/ui";
 import ModalDetalleRegistro from "../../../../components/domain/modales/ModalDetalleRegistro";
 import BolsillosContablesCards from "../cards/BolsillosContablesCards";
 import BolsillosFijosCard from "../cards/BolsillosFijosCard";
+import TercerosModal from "../modals/TercerosModal";
 import TarjetasPage from "../../tarjetas/pages/TarjetasPage";
 import { esBolsilloFijo } from "../../utils/contabilidadHelpers";
 import { AlertaGlobal } from "../../../../features/error";
@@ -20,6 +21,7 @@ const seccionesContables = [
   { id: "tarjeta", etiqueta: "Tarjetas", Icono: CreditCard },
   { id: "cuentas", etiqueta: "Cuentas", Icono: Landmark },
   { id: "bolsillos", etiqueta: "Bolsillos", Icono: Wallet },
+  { id: "terceros", etiqueta: "Terceros", Icono: UsersRound },
 ];
 
 /** Sección de bolsillos que decide qué estado visible presentar. */
@@ -35,6 +37,10 @@ export default function BolsillosContablesCondiciones({
   alAbrirDetalle,
   alAbrirBalance,
   alAbrirBolsillo,
+  terceros = [],
+  alCrearTercero,
+  alActualizarTercero,
+  alEliminarTercero,
 }) {
   const [seccionAbierta, setSeccionAbierta] = useState(null);
   const disparadorSeccionRef = useRef(null);
@@ -75,7 +81,7 @@ export default function BolsillosContablesCondiciones({
         />
       )}
       {!cargandoBolsillos && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {seccionesContables.map(({ id, etiqueta, Icono }) => (
             <button
               key={id}
@@ -85,7 +91,9 @@ export default function BolsillosContablesCondiciones({
                 disparadorSeccionRef.current = evento.currentTarget;
                 setSeccionAbierta(id);
               }}
-              className="flex min-h-24 items-center justify-between gap-3 rounded-2xl border border-border-line/50 bg-bg-cream/60 p-5 text-left text-bg-dark shadow-sm transition hover:border-emerald-primary/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+              className={`flex min-h-24 items-center justify-between gap-3 rounded-2xl border border-border-line/50 bg-bg-cream/60 p-5 text-left text-bg-dark shadow-sm transition hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary ${
+                id === "bolsillos" ? "hover-azul" : ""
+              }`}
             >
               <span className="font-display text-lg font-semibold">{etiqueta}</span>
               <Icono className="h-5 w-5 shrink-0 text-emerald-primary" aria-hidden="true" />
@@ -103,13 +111,13 @@ export default function BolsillosContablesCondiciones({
         />
       )}
       <ModalDetalleRegistro
-        abierto={Boolean(seccionActual)}
+        abierto={Boolean(seccionActual && seccionActual.id !== "terceros")}
         titulo={seccionActual?.etiqueta || "Sección contable"}
         triggerRef={disparadorSeccionRef}
         alCerrar={() => setSeccionAbierta(null)}
         ancho="max-w-2xl"
       >
-        {seccionAbierta !== "tarjeta" && (
+        {seccionAbierta !== "tarjeta" && seccionAbierta !== "terceros" && (
           <div className="mb-4 flex justify-end">
             <button
               type="button"
@@ -156,6 +164,15 @@ export default function BolsillosContablesCondiciones({
           </div>
         )}
       </ModalDetalleRegistro>
+      <TercerosModal
+        abierto={seccionAbierta === "terceros"}
+        terceros={terceros}
+        triggerRef={disparadorSeccionRef}
+        alCerrar={() => setSeccionAbierta(null)}
+        alCrear={alCrearTercero}
+        alActualizar={alActualizarTercero}
+        alEliminar={alEliminarTercero}
+      />
     </section>
   );
 }

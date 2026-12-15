@@ -20,6 +20,7 @@ import {
   KeyRound,
 } from "lucide-react";
 import { useUsuarioActivo } from "../../context/UsuarioActivoContext";
+import { NotificacionesSidebarItem } from "../../features/notificaciones";
 import clsx from "clsx";
 
 /** Nombre mostrado cuando no hay usuario activo con nombre. */
@@ -63,6 +64,9 @@ function calcularIniciales(nombre) {
  */
 export default function SidebarNavContenido({
   alAbrirUserModal,
+  alAbrirNotificaciones,
+  notificacionesAbierto = false,
+  notificacionesTriggerRef,
   colapsada = false,
   avatarSeparado = false,
   alCerrarSidebar,
@@ -193,6 +197,19 @@ export default function SidebarNavContenido({
     </button>
   );
 
+  const bloqueNotificaciones = (
+    <NotificacionesSidebarItem
+      colapsada={colapsada}
+      temaClaro={temaClaro}
+      abierto={notificacionesAbierto}
+      triggerRef={notificacionesTriggerRef}
+      alAbrir={() => {
+        if (alCerrarSidebar) alCerrarSidebar();
+        alAbrirNotificaciones?.();
+      }}
+    />
+  );
+
   if (avatarSeparado) {
     return (
       <>
@@ -202,8 +219,9 @@ export default function SidebarNavContenido({
         >
           {enlacesNavegacion}
         </nav>
-        <div className="shrink-0">
-          <hr role="separator" aria-hidden="true" className="my-3 border-border-line/20" />
+        <div className="shrink-0 space-y-1">
+          {bloqueNotificaciones}
+          <hr role="separator" aria-hidden="true" className="my-2 border-border-line/20" />
           {bloqueAvatar}
         </div>
       </>
@@ -216,6 +234,7 @@ export default function SidebarNavContenido({
       aria-label="Navegación principal del dashboard"
     >
       {enlacesNavegacion}
+      <div className="mt-2">{bloqueNotificaciones}</div>
       <hr role="separator" aria-hidden="true" className="my-3 border-border-line/20" />
       {bloqueAvatar}
     </nav>

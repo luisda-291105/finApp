@@ -16,6 +16,7 @@ import {
   Repeat,
   MoreHorizontal,
 } from "lucide-react";
+import { useNotificaciones } from "../../context/NotificacionesContext";
 
 const itemsBase = [
   { ruta: "/dashboard", etiqueta: "Inicio", icono: Home },
@@ -61,6 +62,7 @@ export default function BottomNav({
   alCerrarMenu,
 }) {
   const [mostrarExtra, setMostrarExtra] = useState(verificarRangoPantalla);
+  const { totalNotificaciones } = useNotificaciones();
   const navRef = useRef(null);
 
   useEffect(() => {
@@ -169,7 +171,15 @@ export default function BottomNav({
         aria-label={menuAbierto ? "Cerrar menú" : "Abrir menú"}
         aria-expanded={menuAbierto}
       >
-        <MoreHorizontal className="flex-shrink-0 w-6 h-6" aria-hidden="true" />
+        <span className="relative flex-shrink-0">
+          <MoreHorizontal className="w-6 h-6" aria-hidden="true" />
+          {totalNotificaciones > 0 && (
+            <span
+              aria-hidden="true"
+              className="absolute -right-1 -top-0.5 h-2.5 w-2.5 rounded-full bg-red-600 ring-2 ring-bg-dark"
+            />
+          )}
+        </span>
         <span className="text-xs font-medium truncate bottom-nav-label">
           {menuAbierto ? "Cerrar" : "Menú"}
         </span>

@@ -46,6 +46,14 @@ TAGS_OPENAPI: list[dict[str, Any]] = [
             "Bóveda de credenciales cifradas, historial, duplicados e importación."
         ),
     },
+    {
+        "name": "movimientos",
+        "description": "Registro manual, consulta, actualización y anulación de movimientos contables.",
+    },
+    {
+        "name": "catalogos",
+        "description": "Valores de catálogo reutilizables, como los medios de pago.",
+    },
 ]
 
 SWAGGER_UI_PARAMETERS: dict[str, Any] = {

@@ -6,6 +6,7 @@
  * @estados    Ninguno; la selección y apertura son controladas por la página
  * @usadoPor   ContabilidadPage
  */
+import { useEffect, useState } from "react";
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -18,6 +19,7 @@ import {
   Pencil,
   PiggyBank,
   Receipt,
+  RotateCcw,
   StickyNote,
   Tag,
   Trash2,
@@ -42,7 +44,13 @@ export default function DetalleMovimientoModal({
   alCerrar,
   alEditar,
   alEliminar,
+  alRecuperar,
 }) {
+  const [ahora, setAhora] = useState(Date.now());
+  useEffect(() => {
+    const temporizador = window.setInterval(() => setAhora(Date.now()), 60_000);
+    return () => window.clearInterval(temporizador);
+  }, []);
   const tipo = String(movimiento?.tipo || "").toUpperCase();
   const ingreso = tipo === "INGRESO";
   const esBolsillo = tipo === "BOLSILLO" || tipo === "AHORRO";
@@ -66,6 +74,14 @@ export default function DetalleMovimientoModal({
     "";
   const nombreBolsillo =
     movimiento?.nombreBolsillo || movimiento?.bolsillo?.nombre || "";
+  const fechaAnulacion = movimiento?.anulado_en
+    ? new Date(String(movimiento.anulado_en).replace(" ", "T"))
+    : null;
+  const finRecuperacion = fechaAnulacion
+    ? fechaAnulacion.getTime() + 30 * 24 * 60 * 60 * 1000
+    : 0;
+  const diasRestantes = Math.max(0, Math.ceil((finRecuperacion - ahora) / 86_400_000));
+  const puedeRecuperar = movimiento?.puede_recuperar !== false && diasRestantes > 0;
 
   return (
     <ModalDetalleRegistro
@@ -289,9 +305,40 @@ export default function DetalleMovimientoModal({
           </dl>
 
           {movimiento.anulado && (
-            <p role="status" className="rounded-xl bg-slate-500/10 p-3 text-sm font-medium text-slate-text">
-              Movimiento anulado{movimiento.anulado_en ? ` el ${fechaMovimiento(String(movimiento.anulado_en).slice(0, 10))}` : ""}. Solo consulta.
+            <div role="status" className="space-y-3 rounded-xl border border-amber-500/20 bg-amber-500/10 p-3">
+              <p className="text-sm font-medium text-slate-text">
+                Movimiento anulado{movimiento.anulado_en ? ` el ${fechaMovimiento(String(movimiento.anulado_en).slice(0, 10))}` : ""}.
+              </p>
+              {puedeRecuperar ? (
+                <>
+                  <p className="text-sm font-semibold text-amber-700">
+                    {diasRestantes} {diasRestantes === 1 ? "día" : "días"} para recuperar
+                  </p>
+                  <button
+                    type="button"
+                    onClick={alRecuperar}
+                    disabled={!alRecuperar}
+                    className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-emerald-primary px-4 text-sm font-semibold text-white hover:bg-emerald-hover disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                    Recuperar movimiento
+                  </button>
+                </>
+              ) : (
+                <p className="text-sm font-medium text-slate-text">El plazo de recuperación terminó.</p>
+              )}
+            </div>
+          )}
+          {movimiento.recuperado && movimiento.recuperado_en && (
+            <p role="status" className="rounded-xl bg-emerald-500/10 p-3 text-sm font-medium text-emerald-800">
+              Movimiento recuperado el {fechaMovimiento(String(movimiento.recuperado_en).slice(0, 10))}.
             </p>
+          )}
+          {movimiento.motivo_anulacion && (
+            <div className="rounded-xl border border-border-line/40 bg-bg-cream/50 p-3">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-text">Motivo de anulación</p>
+              <p className="mt-1 whitespace-pre-wrap text-sm text-bg-dark">{movimiento.motivo_anulacion}</p>
+            </div>
           )}
 
           <footer className="flex items-center justify-end gap-2 border-t border-border-line/40 pt-4">
@@ -299,11 +346,11 @@ export default function DetalleMovimientoModal({
               <button
                 type="button"
                 onClick={alEliminar}
-                aria-label={`Eliminar movimiento ${nombre}`}
+                aria-label={`Anular movimiento ${nombre}`}
                 className="inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-red-700 hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700"
               >
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
-                Eliminar
+                Anular
               </button>
             )}
             <button

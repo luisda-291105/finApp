@@ -65,6 +65,7 @@ export const ENDPOINTS = {
   },
   catalogo: {
     medioPago: "/catalogo/medio-pago",
+    tipoBolsillo: "/catalogo/tipo-bolsillo",
   },
   asistente: {
     chat: "/asistente/chat",

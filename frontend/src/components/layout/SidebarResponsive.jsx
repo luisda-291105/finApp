@@ -26,6 +26,9 @@ export default function SidebarResponsive({
   colapsada,
   alToggleColapso,
   alAbrirUserModal,
+  alAbrirNotificaciones,
+  notificacionesAbierto = false,
+  notificacionesTriggerRef,
 }) {
   const { tema } = useTema();
   const temaClaro = tema === "claro";
@@ -101,6 +104,9 @@ export default function SidebarResponsive({
       <div className="flex-1 min-h-0 flex flex-col">
         <SidebarNavContenido
           alAbrirUserModal={alAbrirUserModal}
+          alAbrirNotificaciones={alAbrirNotificaciones}
+          notificacionesAbierto={notificacionesAbierto}
+          notificacionesTriggerRef={notificacionesTriggerRef}
           colapsada={colapsada}
           avatarSeparado
           temaClaro={temaClaro}

@@ -131,7 +131,7 @@ export async function descargarContactos(contactos, formato) {
       `NOTE:${escapar(c.notas)}`,
       "END:VCARD",
     ].filter((linea) => !linea.endsWith(":" )).join("\r\n")).join("\r\n");
-    descargar(new Blob([tarjetas], { type: "text/vcard;charset=utf-8" }), `finapp-contactos-${fecha}.vcf`); return;
+    descargar(new Blob([tarjetas], { type: "text/vcard;charset=utf-8" }), `contactos-finapp-${fecha}.vcf`); return;
   }
   const seguro = (valor) => { const texto = String(valor ?? ""); return /^[\t\r\n ]*[=+\-@]/.test(texto) ? `'${texto}` : texto; };
   const filas = [CAMPOS.map((campo) => ETIQUETAS[campo]), ...contactos.map((c) => CAMPOS.map((campo) => {
@@ -139,6 +139,6 @@ export async function descargarContactos(contactos, formato) {
     if (campo === "correo") return seguro(correosDe(c).join(", "));
     return seguro(c[campo] ?? "");
   }))];
-  if (formato === "csv") { const csv = filas.map((f) => f.map((v) => `"${v.replaceAll('"', '""')}"`).join(",")).join("\r\n"); descargar(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }), `finapp-contactos-${fecha}.csv`); return; }
-  const XLSX = await import("xlsx"); const libro = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet(filas), "Contactos"); XLSX.writeFileXLSX(libro, `finapp-contactos-${fecha}.xlsx`);
+  if (formato === "csv") { const csv = filas.map((f) => f.map((v) => `"${v.replaceAll('"', '""')}"`).join(",")).join("\r\n"); descargar(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }), `contactos-finapp-${fecha}.csv`); return; }
+  const XLSX = await import("xlsx"); const libro = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet(filas), "Contactos"); XLSX.writeFileXLSX(libro, `contactos-finapp-${fecha}.xlsx`);
 }

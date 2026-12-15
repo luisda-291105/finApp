@@ -66,8 +66,15 @@ export function actualizarMovimiento(idMovimiento, movimiento) {
 }
 
 /** Elimina un movimiento propio del usuario activo. */
-export function eliminarMovimiento(idMovimiento) {
-  return eliminar(`${rutaBase}/${encodeURIComponent(idMovimiento)}`);
+export function eliminarMovimiento(idMovimiento, motivoAnulacion) {
+  return eliminar(`${rutaBase}/${encodeURIComponent(idMovimiento)}`, {
+    body: JSON.stringify({ motivo_anulacion: motivoAnulacion }),
+  });
+}
+
+/** Recupera un movimiento anulado mientras siga dentro de los 30 días. */
+export function recuperarMovimiento(idMovimiento) {
+  return crear(`${rutaBase}/${encodeURIComponent(idMovimiento)}/recuperar`, {});
 }
 
 /** Consulta cantidad y totales por cada bolsillo del usuario activo. */
