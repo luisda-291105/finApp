@@ -21,6 +21,8 @@ def inicializar_esquema() -> None:
         BACKEND_DIR / "scripts" / "terceros_01.sql",
         BACKEND_DIR / "scripts" / "movimientos_contables_01.sql",
         BACKEND_DIR / "scripts" / "contactos_boveda_01.sql",
+        BACKEND_DIR / "scripts" / "bolsillos_01.sql",
+        BACKEND_DIR / "scripts" / "instruments_01.sql",
     )
     with engine.begin() as db:
         columnas_movimientos = {
@@ -66,6 +68,88 @@ def inicializar_esquema() -> None:
             db.exec_driver_sql(
                 "ALTER TABLE movimientos_contables ADD COLUMN recuperado_en DATETIME NULL"
             )
+        if "id_bolsillo" not in columnas_movimientos:
+            db.exec_driver_sql(
+                "ALTER TABLE movimientos_contables ADD COLUMN id_bolsillo BIGINT UNSIGNED NULL"
+            )
+        indice_movimiento_bolsillo = db.execute(
+            text(
+                "SELECT 1 FROM information_schema.statistics "
+                "WHERE table_schema = DATABASE() AND table_name = 'movimientos_contables' "
+                "AND index_name = 'idx_movimientos_usuario_bolsillo' LIMIT 1"
+            )
+        ).first()
+        if indice_movimiento_bolsillo is None:
+            db.exec_driver_sql(
+                "CREATE INDEX idx_movimientos_usuario_bolsillo "
+                "ON movimientos_contables (usuario_id, id_bolsillo)"
+            )
+        fk_movimiento_bolsillo = db.execute(
+            text(
+                "SELECT 1 FROM information_schema.key_column_usage "
+                "WHERE table_schema = DATABASE() AND table_name = 'movimientos_contables' "
+                "AND column_name = 'id_bolsillo' AND referenced_table_name = 'bolsillo' LIMIT 1"
+            )
+        ).first()
+        if fk_movimiento_bolsillo is None:
+            db.exec_driver_sql(
+                "ALTER TABLE movimientos_contables ADD CONSTRAINT fk_movimientos_bolsillo "
+                "FOREIGN KEY (id_bolsillo) REFERENCES bolsillo (id) ON DELETE RESTRICT"
+            )
+
+        columnas_movimiento_bolsillo = {
+            fila[0]
+            for fila in db.execute(
+                text(
+                    "SELECT COLUMN_NAME FROM information_schema.columns "
+                    "WHERE table_schema = DATABASE() AND table_name = 'movimiento_bolsillo'"
+                )
+            ).all()
+        }
+        if "id_movimiento_contable" not in columnas_movimiento_bolsillo:
+            db.exec_driver_sql(
+                "ALTER TABLE movimiento_bolsillo "
+                "ADD COLUMN id_movimiento_contable BIGINT UNSIGNED NULL"
+            )
+
+        columnas_bolsillo = {
+            fila[0]
+            for fila in db.execute(
+                text(
+                    "SELECT COLUMN_NAME FROM information_schema.columns "
+                    "WHERE table_schema = DATABASE() AND table_name = 'bolsillo'"
+                )
+            ).all()
+        }
+        if "id_contacto" not in columnas_bolsillo:
+            db.exec_driver_sql("ALTER TABLE bolsillo ADD COLUMN id_contacto VARCHAR(36) NULL")
+        if "id_tercero" not in columnas_bolsillo:
+            db.exec_driver_sql("ALTER TABLE bolsillo ADD COLUMN id_tercero BIGINT UNSIGNED NULL")
+        for nombre_fk, columna, tabla, destino, borrado in (
+            ("fk_bolsillo_contacto", "id_contacto", "contacto", "id_contacto", "SET NULL"),
+            ("fk_bolsillo_tercero", "id_tercero", "tercero", "id", "RESTRICT"),
+        ):
+            existe_fk = db.execute(
+                text(
+                    "SELECT 1 FROM information_schema.table_constraints "
+                    "WHERE table_schema = DATABASE() AND table_name = 'bolsillo' "
+                    "AND constraint_name = :nombre AND constraint_type = 'FOREIGN KEY' LIMIT 1"
+                ),
+                {"nombre": nombre_fk},
+            ).first()
+            if existe_fk is None:
+                if columna == "id_tercero":
+                    db.exec_driver_sql(
+                        f"ALTER TABLE bolsillo ADD CONSTRAINT {nombre_fk} "
+                        "FOREIGN KEY (id_tercero, usuario_id) REFERENCES tercero (id, usuario_id) "
+                        f"ON DELETE {borrado}"
+                    )
+                else:
+                    db.exec_driver_sql(
+                        f"ALTER TABLE bolsillo ADD CONSTRAINT {nombre_fk} "
+                        f"FOREIGN KEY ({columna}) REFERENCES {tabla} ({destino}) "
+                        f"ON DELETE {borrado}"
+                    )
 
         columnas_contacto = {
             fila[0]

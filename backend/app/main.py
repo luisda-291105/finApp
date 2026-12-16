@@ -17,8 +17,9 @@ from app.modules.auth.service import (
 from app.modules.auth.tokens import emitir, renovar, validar
 from app.modules.boveda.router import router as boveda_router
 from app.modules.catalogos.router import router as catalogos_router
+from app.modules.contabilidad.controlador import router as contabilidad_router
 from app.modules.contactos.router import router as contactos_router
-from app.modules.movimientos.router import router as movimientos_router
+from app.modules.instruments.router import router as instruments_router
 from app.modules.terceros.router import router as terceros_router
 from app.modules.usuarios.api import buscar_por_identificador, hay_usuarios
 from app.modules.usuarios.passwords import verificar
@@ -67,7 +68,8 @@ app.add_middleware(
 app.include_router(catalogos_router)
 app.include_router(contactos_router)
 app.include_router(boveda_router)
-app.include_router(movimientos_router)
+app.include_router(contabilidad_router)
+app.include_router(instruments_router)
 app.include_router(terceros_router)
 
 

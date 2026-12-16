@@ -14,6 +14,7 @@ const esConfirmado = (movimiento) =>
   movimiento?.anulado !== true;
 const esIngreso = (movimiento) => String(movimiento?.tipo || "").toUpperCase() === "INGRESO";
 const esGasto = (movimiento) => ["GASTO", "TRANSFERENCIA"].includes(String(movimiento?.tipo || "").toUpperCase());
+const esAhorro = (movimiento) => String(movimiento?.tipo || "").toUpperCase() === "AHORRO";
 
 export default function DetalleFinancieroModal({ tipo, triggerRef, alCerrar }) {
   const [movimientos, setMovimientos] = useState([]);
@@ -52,7 +53,7 @@ export default function DetalleFinancieroModal({ tipo, triggerRef, alCerrar }) {
   }, [tipo]);
 
   const aplican = useMemo(() => movimientos.filter((movimiento) =>
-    esBalance ? esIngreso(movimiento) || esGasto(movimiento)
+    esBalance ? esIngreso(movimiento) || esGasto(movimiento) || esAhorro(movimiento)
       : tipo === "INGRESO" ? esIngreso(movimiento) : esGasto(movimiento)), [movimientos, tipo, esBalance]);
   const porMes = useMemo(() => {
     const grupos = new Map();
@@ -74,10 +75,11 @@ export default function DetalleFinancieroModal({ tipo, triggerRef, alCerrar }) {
   const movimientosDelPeriodo = porMes.get(periodoSeleccionado) || [];
   const ingresos = movimientosDelPeriodo.filter(esIngreso).reduce((suma, movimiento) => suma + (Number(movimiento.monto) || 0), 0);
   const gastos = movimientosDelPeriodo.filter(esGasto).reduce((suma, movimiento) => suma + (Number(movimiento.monto) || 0), 0);
-  const total = esBalance ? ingresos - gastos : tipo === "INGRESO" ? ingresos : gastos;
+  const ahorros = movimientosDelPeriodo.filter(esAhorro).reduce((suma, movimiento) => suma + (Number(movimiento.monto) || 0), 0);
+  const total = esBalance ? ingresos - gastos - ahorros : tipo === "INGRESO" ? ingresos : gastos;
   const totalMes = (mes) => (porMes.get(mes) || []).reduce((suma, movimiento) => {
     const monto = Number(movimiento.monto) || 0;
-    if (esBalance) return suma + (esIngreso(movimiento) ? monto : esGasto(movimiento) ? -monto : 0);
+    if (esBalance) return suma + (esIngreso(movimiento) ? monto : esGasto(movimiento) || esAhorro(movimiento) ? -monto : 0);
     return suma + monto;
   }, 0);
   const seleccionarMes = (mes) => {
@@ -92,7 +94,7 @@ export default function DetalleFinancieroModal({ tipo, triggerRef, alCerrar }) {
       : "text-emerald-primary";
   const montoMovimiento = (movimiento) => {
     const valor = Number(movimiento.monto) || 0;
-    if (esBalance && esGasto(movimiento)) return -valor;
+    if (esBalance && (esGasto(movimiento) || esAhorro(movimiento))) return -valor;
     return valor;
   };
 
@@ -105,7 +107,7 @@ export default function DetalleFinancieroModal({ tipo, triggerRef, alCerrar }) {
           <p className={`mt-2 font-display text-3xl font-semibold tabular-nums ${esBalance && totalMes(mesActual) === 0 ? "text-white" : tipo === "GASTO" || (esBalance && totalMes(mesActual) < 0) ? "text-cat-expense" : "text-emerald-primary"}`}>
             {formatoMoneda.format(totalMes(mesActual))}
           </p>
-          {esBalance && <p className="mt-1 text-xs text-slate-text">Ingresos menos gastos confirmados</p>}
+          {esBalance && <p className="mt-1 text-xs text-slate-text">Ingresos menos gastos y ahorros confirmados</p>}
         </div>
 
         <div role="tablist" aria-label="Periodos del detalle" className="grid grid-cols-3 gap-2 rounded-xl bg-bg-cream/70 p-1">
@@ -146,7 +148,7 @@ export default function DetalleFinancieroModal({ tipo, triggerRef, alCerrar }) {
           {!cargando && !error && movimientosDelPeriodo.length > 0 && <ul aria-label="Movimientos del periodo" className="max-h-72 divide-y divide-border-line/40 overflow-y-auto rounded-xl border border-border-line/40">
             {movimientosDelPeriodo.map((movimiento, indice) => {
               const monto = montoMovimiento(movimiento);
-              const egreso = esBalance && esGasto(movimiento) || tipo === "GASTO";
+              const egreso = esBalance && (esGasto(movimiento) || esAhorro(movimiento)) || tipo === "GASTO";
               return <li key={movimiento.idMovimiento ?? `${movimiento.fecha}-${indice}`} className="flex items-center gap-3 p-3">
                 <CalendarDays className="h-4 w-4 shrink-0 text-slate-text" aria-hidden="true" />
                 <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-bg-dark">{movimiento.concepto?.trim() || movimiento.categoria || "Movimiento"}</p><p className="truncate text-xs text-slate-text">{movimiento.fecha ? formatoFecha.format(new Date(`${movimiento.fecha}T00:00:00Z`)) : "Fecha no disponible"}{movimiento.origenNombre ? ` · ${movimiento.origenNombre}` : ""}</p></div>

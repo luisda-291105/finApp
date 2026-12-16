@@ -28,8 +28,8 @@ const PaginaDashboardInicio = lazy(() =>
   })),
 );
 const PaginaDashboardTarjetas = lazy(() =>
-  import("./features/contabilidad").then(({ TarjetasPage }) => ({
-    default: TarjetasPage,
+  import("./features/instruments").then(({ InstrumentosPage }) => ({
+    default: InstrumentosPage,
   })),
 );
 const PaginaDashboardConfiguracion = lazy(() =>

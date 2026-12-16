@@ -8,7 +8,7 @@
  */
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Bell, CheckCheck, RefreshCw, Trash2 } from "lucide-react";
+import { Bell, CheckCheck, RefreshCw, Trash2, X } from "lucide-react";
 import ModalDetalleRegistro from "../../../components/domain/modales/ModalDetalleRegistro";
 import { useNotificaciones } from "../../../context/NotificacionesContext";
 import { useUsuarioActivo } from "../../../context/UsuarioActivoContext";
@@ -77,6 +77,7 @@ export default function CentroNotificacionesModal({
     marcarTodasLeidas,
     marcarComoLeida,
     limpiarBandeja,
+    eliminarNotificacion,
     sincronizando,
     errorSincronizacion,
     estadoCorreos,
@@ -586,46 +587,59 @@ export default function CentroNotificacionesModal({
                 >
                   {notificaciones.map((notificacion) => (
                     <li key={notificacion.id}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIdNotificacionSeleccionada(notificacion.id);
-                          marcarComoLeida(notificacion.id);
-                        }}
-                        className={`w-full rounded-xl border p-3 text-left transition-colors hover:border-emerald-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary ${
+                      <div
+                        className={`flex items-start gap-2 rounded-xl border p-3 transition-colors hover:border-emerald-primary/40 ${
                           notificacion.leida
                             ? "border-border-line/50 bg-bg-cream/40"
                             : "border-emerald-primary/30 bg-emerald-primary/5"
                         }`}
-                        aria-label={`Ver detalle de notificación: ${notificacion.asunto}`}
                       >
-                        <div className="flex items-start justify-between gap-3">
-                          <p
-                            className={`min-w-0 break-words text-sm ${
-                              notificacion.leida
-                                ? "text-slate-text"
-                                : "font-medium text-bg-dark"
-                            }`}
-                          >
-                            {notificacion.asunto}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIdNotificacionSeleccionada(notificacion.id);
+                            marcarComoLeida(notificacion.id);
+                          }}
+                          className="min-w-0 flex-1 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+                          aria-label={`Ver detalle de notificación: ${notificacion.asunto}`}
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <p
+                              className={`min-w-0 break-words text-sm ${
+                                notificacion.leida
+                                  ? "text-slate-text"
+                                  : "font-medium text-bg-dark"
+                              }`}
+                            >
+                              {notificacion.asunto}
+                            </p>
+                            {!notificacion.leida && (
+                              <span
+                                className="mt-1 h-2 w-2 shrink-0 rounded-full bg-emerald-primary"
+                                aria-label="No leída"
+                              />
+                            )}
+                          </div>
+                          <p className="mt-1 text-xs text-slate-text">
+                            {textoOrigen(notificacion.origen)}
+                            {formatearFecha(notificacion.fecha)
+                              ? ` · ${formatearFecha(notificacion.fecha)}`
+                              : ""}
+                            {notificacion.cuentaGmail
+                              ? ` · ${notificacion.cuentaGmail}`
+                              : ""}
                           </p>
-                          {!notificacion.leida && (
-                            <span
-                              className="mt-1 h-2 w-2 shrink-0 rounded-full bg-emerald-primary"
-                              aria-label="No leída"
-                            />
-                          )}
-                        </div>
-                        <p className="mt-1 text-xs text-slate-text">
-                          {textoOrigen(notificacion.origen)}
-                          {formatearFecha(notificacion.fecha)
-                            ? ` · ${formatearFecha(notificacion.fecha)}`
-                            : ""}
-                          {notificacion.cuentaGmail
-                            ? ` · ${notificacion.cuentaGmail}`
-                            : ""}
-                        </p>
-                      </button>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => eliminarNotificacion(notificacion.id)}
+                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-text transition-colors hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
+                          aria-label={`Eliminar notificación: ${notificacion.asunto}`}
+                          title="Eliminar notificación"
+                        >
+                          <X className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </div>
                     </li>
                   ))}
                 </ul>

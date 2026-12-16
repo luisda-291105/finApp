@@ -74,7 +74,9 @@ export default function ContabilidadPage() {
     bolsillos,
     tarjetas,
     terceros,
+    contactos,
     registrarTercero,
+    registrarContacto,
     actualizarTercero,
     eliminarTercero,
     cargandoBolsillos,
@@ -299,6 +301,10 @@ export default function ContabilidadPage() {
         abierto={modalBolsillo.abierto}
         modo={modalBolsillo.modo}
         bolsillo={modalBolsillo.bolsillo}
+        contactos={contactos}
+        alCrearContacto={registrarContacto}
+        alCrearTercero={registrarTercero}
+        terceros={terceros}
         bolsillos={bolsillos}
         movimientos={movimientos}
         triggerRef={disparadorBolsilloRef}
@@ -406,6 +412,8 @@ export default function ContabilidadPage() {
         modo={movimientoEditando ? "editar" : "crear"}
         movimiento={movimientoEditando}
         bolsillos={bolsillosMovimiento}
+        resumenesBolsillos={resumenesBolsillos}
+        balanceDisponible={resumenMensual?.balanceDisponible}
         tarjetas={tarjetas}
         terceros={terceros}
         alCrearTercero={registrarTercero}

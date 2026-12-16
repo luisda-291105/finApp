@@ -192,6 +192,39 @@ textarea::placeholder {
 :root[data-tema="oscuro"] :is(.text-red-700, .text-red-900) {
   color: #fca5a5;
 }
+:root[data-tema="oscuro"] :is([class*="bg-emerald-50"]) {
+  background-color: #132a22;
+}
+:root[data-tema="oscuro"] :is([class*="bg-emerald-100"]) {
+  background-color: #17382d;
+}
+:root[data-tema="oscuro"] :is([class*="border-emerald-200"]) {
+  border-color: #245c46;
+}
+:root[data-tema="oscuro"] :is([class*="text-emerald-700"], [class*="text-emerald-800"], [class*="text-emerald-900"]) {
+  color: #86efac;
+}
+:root[data-tema="oscuro"] :is([class*="bg-sky-100"]) {
+  background-color: #162c3a;
+}
+:root[data-tema="oscuro"] :is([class*="text-sky-700"]) {
+  color: #7dd3fc;
+}
+:root[data-tema="oscuro"] :is([class*="bg-amber-100"]) {
+  background-color: #3a2e14;
+}
+:root[data-tema="oscuro"] :is([class*="border-amber-300"]) {
+  border-color: #785a1a;
+}
+:root[data-tema="oscuro"] :is([class*="text-amber-700"], [class*="text-amber-800"], [class*="text-amber-900"]) {
+  color: #fcd34d;
+}
+:root[data-tema="oscuro"] :is([class*="bg-rose-100"]) {
+  background-color: #3a1f2a;
+}
+:root[data-tema="oscuro"] :is([class*="text-rose-700"], [class*="text-rose-900"]) {
+  color: #fda4af;
+}
 
 /* Paleta compartida para filtros y etiquetas de correo. */
 .correo-tono-todos {

@@ -7,7 +7,7 @@
  * @usadoPor   ContabilidadPage
  */
 import { CreditCard, Landmark, Plus, UsersRound, Wallet } from "lucide-react";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Card } from "../../../../components/ui";
 import ModalDetalleRegistro from "../../../../components/domain/modales/ModalDetalleRegistro";
 import BolsillosContablesCards from "../cards/BolsillosContablesCards";
@@ -43,8 +43,25 @@ export default function BolsillosContablesCondiciones({
   alEliminarTercero,
 }) {
   const [seccionAbierta, setSeccionAbierta] = useState(null);
+  const [busquedaBolsillo, setBusquedaBolsillo] = useState("");
   const disparadorSeccionRef = useRef(null);
   const bolsillosFijos = bolsillos.filter(esBolsilloFijo);
+  const bolsillosPropios = useMemo(
+    () => bolsillos.filter((bolsillo) => !esBolsilloFijo(bolsillo)),
+    [bolsillos],
+  );
+  const bolsillosFiltrados = useMemo(() => {
+    const normalizar = (valor) => String(valor || "")
+      .toLocaleLowerCase("es")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+    const termino = normalizar(busquedaBolsillo.trim());
+    if (!termino) return bolsillosPropios;
+    return bolsillosPropios.filter((bolsillo) =>
+      [bolsillo.nombre, bolsillo.tipo, bolsillo.contraparte, bolsillo.acreedor]
+        .some((valor) => normalizar(valor).includes(termino)),
+    );
+  }, [bolsillosPropios, busquedaBolsillo]);
   const seccionActual = seccionesContables.find(
     (seccion) => seccion.id === seccionAbierta,
   );
@@ -89,6 +106,7 @@ export default function BolsillosContablesCondiciones({
               type="button"
               onClick={(evento) => {
                 disparadorSeccionRef.current = evento.currentTarget;
+                setBusquedaBolsillo("");
                 setSeccionAbierta(id);
               }}
               className={`flex min-h-24 items-center justify-between gap-3 rounded-2xl border border-border-line/50 bg-bg-cream/60 p-5 text-left text-bg-dark shadow-sm transition hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary ${
@@ -101,34 +119,45 @@ export default function BolsillosContablesCondiciones({
           ))}
         </div>
       )}
-      {!cargandoBolsillos && bolsillos.length > 0 && (
-        <BolsillosContablesCards
-          bolsillos={bolsillos}
-          resumenes={resumenes}
-          cargandoResumenes={cargandoResumenes}
-          errorResumenes={errorResumenes}
-          alAbrirDetalle={alAbrirDetalle}
-        />
-      )}
       <ModalDetalleRegistro
         abierto={Boolean(seccionActual && seccionActual.id !== "terceros")}
         titulo={seccionActual?.etiqueta || "Sección contable"}
         triggerRef={disparadorSeccionRef}
         alCerrar={() => setSeccionAbierta(null)}
         ancho="max-w-2xl"
+        contenidoEncabezado={seccionAbierta === "bolsillos" ? (
+          <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
+            {bolsillosPropios.length > 0 && (
+              <input
+                type="search"
+                aria-label="Buscar bolsillos"
+                value={busquedaBolsillo}
+                onChange={(evento) => setBusquedaBolsillo(evento.target.value)}
+                placeholder="Buscar"
+                className="min-h-10 min-w-0 w-28 flex-1 rounded-xl border border-border-line bg-bg-cream px-3 text-sm outline-none placeholder:text-slate-text focus:border-emerald-primary focus:ring-2 focus:ring-emerald-primary/20 sm:w-48 sm:flex-none"
+              />
+            )}
+            <button
+              type="button"
+              aria-label="Agregar bolsillos"
+              onClick={(evento) => {
+                setSeccionAbierta(null);
+                alAbrirBolsillo(evento);
+              }}
+              className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-primary px-3 text-sm font-semibold text-emerald-primary transition-colors hover:bg-emerald-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        ) : null}
       >
-        {seccionAbierta !== "tarjeta" && seccionAbierta !== "terceros" && (
+        {seccionAbierta !== "tarjeta" && seccionAbierta !== "terceros" && seccionAbierta !== "bolsillos" && (
           <div className="mb-4 flex justify-end">
             <button
               type="button"
               aria-label={`Agregar ${seccionActual?.etiqueta || "elemento"}`}
               disabled={seccionAbierta === "cuentas"}
-              onClick={(evento) => {
-                if (seccionAbierta === "bolsillos") {
-                  setSeccionAbierta(null);
-                  alAbrirBolsillo(evento);
-                }
-              }}
+              onClick={() => {}}
               className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-emerald-primary px-4 py-2 text-sm font-semibold text-emerald-primary transition-colors hover:bg-emerald-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
@@ -138,16 +167,32 @@ export default function BolsillosContablesCondiciones({
         {seccionAbierta === "tarjeta" ? (
           <TarjetasPage compacto />
         ) : seccionAbierta === "bolsillos" ? (
-          <BolsillosContablesCards
-            bolsillos={bolsillos}
-            resumenes={resumenes}
-            cargandoResumenes={cargandoResumenes}
-            errorResumenes={errorResumenes}
-            alAbrirDetalle={(bolsillo, evento) => {
-              setSeccionAbierta(null);
-              alAbrirDetalle(bolsillo, evento);
-            }}
-          />
+          <>
+            {bolsillosFiltrados.length > 0 ? (
+              <BolsillosContablesCards
+                bolsillos={bolsillosFiltrados}
+                resumenes={resumenes}
+                cargandoResumenes={cargandoResumenes}
+                errorResumenes={errorResumenes}
+                alAbrirDetalle={(bolsillo, evento) => {
+                  setSeccionAbierta(null);
+                  alAbrirDetalle(bolsillo, evento);
+                }}
+              />
+            ) : bolsillosPropios.length > 0 ? (
+              <p className="rounded-xl border border-border-line/50 bg-bg-cream/60 p-5 text-center text-sm text-slate-text">
+                No se encontraron bolsillos para “{busquedaBolsillo.trim()}”.
+              </p>
+            ) : (
+              <BolsillosContablesCards
+                bolsillos={bolsillos}
+                resumenes={resumenes}
+                cargandoResumenes={cargandoResumenes}
+                errorResumenes={errorResumenes}
+                alAbrirDetalle={alAbrirDetalle}
+              />
+            )}
+          </>
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {Array.from({ length: 6 }, (_, indice) => (

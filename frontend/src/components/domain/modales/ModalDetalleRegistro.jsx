@@ -22,6 +22,7 @@ export default function ModalDetalleRegistro({
   alCerrar,
   triggerRef,
   children,
+  contenidoEncabezado,
   ancho = "max-w-2xl",
   etiquetaCerrar,
   icono: Icono,
@@ -70,7 +71,7 @@ export default function ModalDetalleRegistro({
             aria-hidden="true"
           />
           <header
-            className={`flex items-start justify-between gap-4 ${
+            className={`flex items-center justify-between gap-3 ${
               mostrarTitulo
                 ? "mb-5 border-b border-border-line/30 pb-4"
                 : "mb-2"
@@ -96,6 +97,7 @@ export default function ModalDetalleRegistro({
                 {titulo}
               </h2>
             </div>
+            {contenidoEncabezado}
             {mostrarBotonCerrar && (
               <BotonCerrar
                 ariaLabel={etiquetaCerrar || `Cerrar ${titulo}`}
