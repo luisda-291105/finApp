@@ -120,6 +120,7 @@ const notificacionesNoOp = Object.freeze({
   marcarTodasLeidas: async () => {},
   marcarComoLeida: () => {},
   limpiarBandeja: () => {},
+  eliminarNotificacion: () => {},
   sincronizando: false,
   errorSincronizacion: "",
   estadoCorreos: null,
@@ -531,6 +532,28 @@ export function NotificacionesProvider({ children }) {
     guardarNotificacionesBandeja([]);
   }, []);
 
+  const eliminarNotificacion = useCallback(
+    (id) => {
+      const objetivo = notificaciones.find((n) => n.id === id);
+      setNotificaciones((actuales) => {
+        const actualizadas = actuales.filter((n) => n.id !== id);
+        guardarNotificacionesBandeja(actualizadas);
+        return actualizadas;
+      });
+      if (
+        objetivo &&
+        !objetivo.leida &&
+        objetivo.origen === "movimiento-gmail" &&
+        !String(objetivo.id).startsWith("sync-")
+      ) {
+        confirmarNotificacionesMovimientosGmail([id]).catch(() => {
+          // Se conserva la eliminación local aunque falle la confirmación remota.
+        });
+      }
+    },
+    [notificaciones],
+  );
+
   const confirmarMovimientoPorRevisar = useCallback(
     async (movimiento, idBolsillo = null) => {
       if (!movimiento?.idMovimiento) return;
@@ -651,6 +674,7 @@ export function NotificacionesProvider({ children }) {
       marcarTodasLeidas,
       marcarComoLeida,
       limpiarBandeja,
+      eliminarNotificacion,
       sincronizando,
       errorSincronizacion,
       estadoCorreos,
@@ -676,6 +700,7 @@ export function NotificacionesProvider({ children }) {
       marcarTodasLeidas,
       marcarComoLeida,
       limpiarBandeja,
+      eliminarNotificacion,
       sincronizando,
       errorSincronizacion,
       estadoCorreos,

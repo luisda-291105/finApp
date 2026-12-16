@@ -106,6 +106,26 @@ describe("httpServicio", () => {
     );
   });
 
+  it("traduce errores 422 de FastAPI para el campo de teléfono del contacto", async () => {
+    fetch.mockResolvedValue(
+      crearRespuesta({
+        status: 422,
+        cuerpo: {
+          tipo: "error",
+          mensaje: "Datos invalidos.",
+          datos: {
+            code: "VALIDATION_ERROR",
+            campos: [{ campo: "telefono", mensaje: "Value error, teléfono inválido." }],
+          },
+        },
+      }),
+    );
+
+    await expect(crear("/contacto", { nombre: "Ana" })).rejects.toThrow(
+      "Revisa los números de teléfono. Los colombianos deben tener 10 dígitos; para otros países incluye el indicativo internacional.",
+    );
+  });
+
   it("lanza «Error HTTP 404» cuando no hay cuerpo", async () => {
     fetch.mockResolvedValue(crearRespuesta({ status: 404, cuerpo: "" }));
 

@@ -13,6 +13,7 @@ _COLUMNAS_SELECT = """
     m.nota,
     m.referencia,
     m.tipo,
+    m.id_bolsillo,
     m.ambito,
     m.categoria,
     m.medio_pago,
@@ -76,7 +77,7 @@ def listar(
         "usuario_id": usuario_id,
         "fecha_limite": _fecha_limite_anulacion(),
     }
-    if tipo and tipo in {"ingreso", "gasto", "bolsillo"}:
+    if tipo and tipo in {"ingreso", "gasto", "ahorro", "bolsillo"}:
         sql += " AND m.tipo = :tipo"
         params["tipo"] = tipo
     if ambito and ambito in {"personal", "negocio"}:
@@ -111,6 +112,30 @@ def obtener(
     return dict(fila) if fila else None
 
 
+def obtener_para_recuperar(
+    usuario_id: str,
+    db: Connection,
+    id_movimiento: int,
+) -> dict[str, Any] | None:
+    """Lee un movimiento propio aunque esté anulado, para reactivar su bolsillo."""
+    usuario_id = _propios(usuario_id)
+    fila = (
+        db.execute(
+            text(
+                f"SELECT {_COLUMNAS_SELECT} "
+                "FROM movimientos_contables m "
+                "LEFT JOIN tercero t "
+                "  ON t.id = m.tercero_id AND t.usuario_id = m.usuario_id "
+                "WHERE m.id = :id AND m.usuario_id = :usuario_id"
+            ),
+            {"id": id_movimiento, "usuario_id": usuario_id},
+        )
+        .mappings()
+        .first()
+    )
+    return dict(fila) if fila else None
+
+
 def crear(
     usuario_id: str,
     db: Connection,
@@ -128,6 +153,7 @@ def crear(
                 nota,
                 referencia,
                 tipo,
+                id_bolsillo,
                 ambito,
                 categoria,
                 medio_pago,
@@ -143,6 +169,7 @@ def crear(
                 :nota,
                 :referencia,
                 :tipo,
+                :id_bolsillo,
                 :ambito,
                 :categoria,
                 :medio_pago,
@@ -161,6 +188,7 @@ def crear(
             "nota": datos.get("nota"),
             "referencia": datos.get("referencia"),
             "tipo": datos["tipo"],
+            "id_bolsillo": datos.get("id_bolsillo"),
             "ambito": datos["ambito"],
             "categoria": datos.get("categoria"),
             "medio_pago": datos.get("medio_pago"),
@@ -196,6 +224,7 @@ def actualizar(
                 nota = :nota,
                 referencia = :referencia,
                 tipo = :tipo,
+                id_bolsillo = :id_bolsillo,
                 ambito = :ambito,
                 categoria = :categoria,
                 medio_pago = :medio_pago,
@@ -216,6 +245,7 @@ def actualizar(
             "nota": datos.get("nota"),
             "referencia": datos.get("referencia"),
             "tipo": datos["tipo"],
+            "id_bolsillo": datos.get("id_bolsillo"),
             "ambito": datos["ambito"],
             "categoria": datos.get("categoria"),
             "medio_pago": datos.get("medio_pago"),
@@ -295,6 +325,33 @@ def _rango_mes(mes: str | None) -> tuple[date, date]:
     return inicio, siguiente
 
 
+def resumen_bolsillos(usuario_id: str, db: Connection) -> list[dict[str, Any]]:
+    usuario_id = _propios(usuario_id)
+    filas = db.execute(
+        text(
+            """SELECT id_bolsillo, COUNT(*) AS cantidad,
+                COALESCE(SUM(CASE WHEN tipo = 'ingreso' THEN valor ELSE 0 END), 0) AS ingresos,
+                COALESCE(SUM(CASE WHEN tipo = 'gasto' THEN valor ELSE 0 END), 0) AS gastos,
+                COALESCE(SUM(CASE WHEN tipo = 'ahorro' THEN valor ELSE 0 END), 0) AS ahorros
+            FROM movimientos_contables
+            WHERE usuario_id = :usuario_id AND id_bolsillo IS NOT NULL
+              AND (anulado_en IS NULL OR recuperado_en > anulado_en)
+            GROUP BY id_bolsillo"""
+        ),
+        {"usuario_id": usuario_id},
+    ).mappings().all()
+    return [
+        {
+            "idBolsillo": int(fila["id_bolsillo"]),
+            "cantidad": int(fila["cantidad"] or 0),
+            "ingresos": int(fila["ingresos"] or 0),
+            "gastos": int(fila["gastos"] or 0),
+            "ahorros": int(fila["ahorros"] or 0),
+        }
+        for fila in filas
+    ]
+
+
 def resumen_global(
     usuario_id: str,
     db: Connection,
@@ -309,6 +366,7 @@ def resumen_global(
                 SELECT
                     COALESCE(SUM(CASE WHEN tipo = 'ingreso' THEN valor ELSE 0 END), 0) AS ingresos,
                     COALESCE(SUM(CASE WHEN tipo = 'gasto' THEN valor ELSE 0 END), 0) AS gastos,
+                    COALESCE(SUM(CASE WHEN tipo = 'ahorro' THEN valor ELSE 0 END), 0) AS ahorros,
                     COALESCE(SUM(CASE WHEN tipo = 'bolsillo' THEN valor ELSE 0 END), 0) AS bolsillos
                 FROM movimientos_contables
                 WHERE usuario_id = :usuario_id
@@ -322,9 +380,45 @@ def resumen_global(
         .mappings()
         .one()
     )
+    ingresos_bolsillos_sin_vinculo = db.execute(
+        text(
+            """SELECT COALESCE(SUM(mb.monto), 0)
+               FROM movimiento_bolsillo mb
+               WHERE mb.usuario_id = :usuario_id
+                 AND mb.tipo = 'INGRESO'
+                 AND mb.id_movimiento_contable IS NULL
+                 AND mb.fecha >= :inicio
+                 AND mb.fecha < :siguiente"""
+        ),
+        {"usuario_id": usuario_id, "inicio": inicio, "siguiente": siguiente},
+    ).scalar_one()
+    gastos_bolsillos_sin_vinculo = db.execute(
+        text(
+            """SELECT COALESCE(SUM(mb.monto), 0)
+               FROM movimiento_bolsillo mb
+               WHERE mb.usuario_id = :usuario_id
+                 AND mb.tipo = 'EGRESO'
+                 AND mb.id_movimiento_contable IS NULL
+                 AND mb.fecha >= :inicio
+                 AND mb.fecha < :siguiente"""
+        ),
+        {"usuario_id": usuario_id, "inicio": inicio, "siguiente": siguiente},
+    ).scalar_one()
+    ingresos = int(fila["ingresos"] or 0) + int(ingresos_bolsillos_sin_vinculo or 0)
+    gastos = int(fila["gastos"] or 0) + int(gastos_bolsillos_sin_vinculo or 0)
+    ahorros = int(fila["ahorros"] or 0)
     return {
-        "ingresos": int(fila["ingresos"] or 0),
-        "gastos": int(fila["gastos"] or 0),
+        "ingresos": ingresos,
+        "gastos": gastos,
+        "ahorros": ahorros,
+        "balanceDisponible": ingresos - gastos - ahorros,
         "bolsillos": int(fila["bolsillos"] or 0),
         "porRevisar": 0,
     }
+
+
+def balance_disponible(usuario_id: str, db: Connection, fecha: Any) -> int:
+    """Calcula el dinero libre del mes de la fecha: ingresos menos gastos y ahorros."""
+    mes = str(fecha or "")[:7]
+    resumen = resumen_global(usuario_id, db, mes if len(mes) == 7 else None)
+    return int(resumen["balanceDisponible"])

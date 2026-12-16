@@ -5,20 +5,29 @@ from typing import Any
 from fastapi import APIRouter, Request, Security
 from fastapi.responses import JSONResponse
 
-from app.modules.movimientos.repository import (
-    actualizar,
-    anular,
-    crear,
-    listar,
-    obtener,
-    recuperar,
-    resumen_global,
-    tercero_existe,
-)
-from app.modules.movimientos.schemas import (
+from app.modules.contabilidad.movimientos.dto import (
     MovimientoActualizar,
     MovimientoAnular,
     MovimientoCrear,
+)
+from app.modules.contabilidad.movimientos.modelo import (
+    listar,
+    obtener,
+    resumen_global,
+    tercero_existe,
+)
+from app.modules.contabilidad.movimientos.modelo import (
+    resumen_bolsillos as consultar_resumen_bolsillos,
+)
+from app.modules.contabilidad.movimientos.servicio import (
+    MovimientoContableError,
+    anular,
+    actualizar,
+    crear,
+    recuperar,
+)
+from app.modules.contabilidad.bolsillos.modelo import (
+    listar_movimientos_sin_movimiento_contable,
 )
 from app.modules.usuarios.repository import conexion
 from app.shared.http import json_safe, usuario_actual
@@ -53,6 +62,8 @@ def publico(fila: dict[str, Any]) -> dict[str, Any]:
         "nota": fila.get("nota"),
         "referencia": fila.get("referencia"),
         "tipo": fila.get("tipo"),
+        "id_bolsillo": fila.get("id_bolsillo"),
+        "idBolsillo": fila.get("id_bolsillo"),
         "ambito": fila.get("ambito"),
         "categoria": fila.get("categoria"),
         "medio_pago": fila.get("medio_pago"),
@@ -79,8 +90,10 @@ def publico(fila: dict[str, Any]) -> dict[str, Any]:
     description="Devuelve los totales acumulados compatibles con la vista de contabilidad.",
 )
 def resumen_bolsillos(request: Request) -> Any:
-    usuario_actual(request)
-    return {"tipo": "ok", "datos": []}
+    usuario_id = usuario_actual(request)
+    with conexion() as db:
+        datos = consultar_resumen_bolsillos(usuario_id, db)
+    return {"tipo": "ok", "datos": datos}
 
 
 @router.get(
@@ -136,7 +149,24 @@ def listar_movimientos(
     ambito_norm = ambito.strip().lower() if ambito else None
     with conexion() as db:
         filas = listar(usuario_id, db, tipo=tipo_norm, ambito=ambito_norm)
-        return {"tipo": "ok", "datos": [publico(fila) for fila in filas]}
+        datos = [publico(fila) for fila in filas]
+        if tipo_norm in {None, "ingreso"} and ambito_norm is None:
+            movimientos_bolsillo = listar_movimientos_sin_movimiento_contable(db, usuario_id)
+            if tipo_norm == "ingreso":
+                movimientos_bolsillo = [
+                    movimiento
+                    for movimiento in movimientos_bolsillo
+                    if movimiento["tipo"] == "INGRESO"
+                ]
+            datos.extend(movimientos_bolsillo)
+            datos.sort(
+                key=lambda movimiento: (
+                    str(movimiento.get("fecha") or ""),
+                    str(movimiento.get("idMovimiento") or ""),
+                ),
+                reverse=True,
+            )
+        return {"tipo": "ok", "datos": datos}
 
 
 @router.get(
@@ -161,7 +191,7 @@ def detalle_movimiento(id_movimiento: int, request: Request) -> Any:
     "",
     status_code=201,
     summary="Crear movimiento contable",
-    description="Registra manualmente un movimiento contable (ingreso, gasto o bolsillo).",
+    description="Registra un movimiento de ingreso o gasto; puede asociarse a COBRO o DEUDA.",
     responses={
         422: {"model": ErrorRespuesta, "description": "Datos invalidos."},
     },
@@ -169,16 +199,14 @@ def detalle_movimiento(id_movimiento: int, request: Request) -> Any:
 def crear_movimiento(datos: MovimientoCrear, request: Request) -> JSONResponse:
     usuario_id = usuario_actual(request)
     payload = datos.model_dump()
-    with conexion() as db:
-        if payload.get("tercero_id") and not tercero_existe(usuario_id, db, payload["tercero_id"]):
-            return JSONResponse(
-                status_code=422,
-                content={
-                    "tipo": "error",
-                    "mensaje": "El tercero seleccionado no existe o está inactivo.",
-                },
-            )
-        creado = crear(usuario_id, db, payload)
+    try:
+        with conexion() as db:
+            creado = crear(usuario_id, db, payload)
+    except MovimientoContableError as error:
+        return JSONResponse(
+            status_code=422,
+            content={"tipo": "error", "mensaje": str(error)},
+        )
     return JSONResponse(
         status_code=201,
         content={
@@ -214,7 +242,13 @@ def actualizar_movimiento(
                     "mensaje": "El tercero seleccionado no existe o está inactivo.",
                 },
             )
-        actualizado = actualizar(usuario_id, db, id_movimiento, payload)
+        try:
+            actualizado = actualizar(usuario_id, db, id_movimiento, payload)
+        except MovimientoContableError as error:
+            return JSONResponse(
+                status_code=422,
+                content={"tipo": "error", "mensaje": str(error)},
+            )
         if actualizado is None:
             return JSONResponse(
                 status_code=404,
@@ -239,19 +273,25 @@ def eliminar_movimiento(
     request: Request,
 ) -> Any:
     usuario_id = usuario_actual(request)
-    with conexion() as db:
-        anulado = anular(
-            usuario_id,
-            db,
-            id_movimiento,
-            motivo=datos.motivo_anulacion,
-        )
-        if not anulado:
-            return JSONResponse(
-                status_code=404,
-                content={"tipo": "error", "mensaje": "Movimiento no encontrado."},
+    try:
+        with conexion() as db:
+            anulado = anular(
+                usuario_id,
+                db,
+                id_movimiento,
+                motivo=datos.motivo_anulacion,
             )
-        return {"tipo": "ok", "mensaje": "Movimiento anulado correctamente."}
+    except MovimientoContableError as error:
+        return JSONResponse(
+            status_code=422,
+            content={"tipo": "error", "mensaje": str(error)},
+        )
+    if not anulado:
+        return JSONResponse(
+            status_code=404,
+            content={"tipo": "error", "mensaje": "Movimiento no encontrado."},
+        )
+    return {"tipo": "ok", "mensaje": "Movimiento anulado correctamente."}
 
 
 @router.post(
@@ -262,12 +302,18 @@ def eliminar_movimiento(
 )
 def recuperar_movimiento(id_movimiento: int, request: Request) -> Any:
     usuario_id = usuario_actual(request)
-    with conexion() as db:
-        recuperado = recuperar(usuario_id, db, id_movimiento)
-        if not recuperado:
-            return JSONResponse(
-                status_code=404,
-                content={"tipo": "error", "mensaje": "El movimiento ya no se puede recuperar."},
-            )
-        fila = obtener(usuario_id, db, id_movimiento)
-        return {"tipo": "ok", "mensaje": "Movimiento recuperado correctamente.", "datos": publico(fila)}
+    try:
+        with conexion() as db:
+            recuperado = recuperar(usuario_id, db, id_movimiento)
+            fila = obtener(usuario_id, db, id_movimiento) if recuperado else None
+    except MovimientoContableError as error:
+        return JSONResponse(
+            status_code=422,
+            content={"tipo": "error", "mensaje": str(error)},
+        )
+    if not recuperado:
+        return JSONResponse(
+            status_code=404,
+            content={"tipo": "error", "mensaje": "El movimiento ya no se puede recuperar."},
+        )
+    return {"tipo": "ok", "mensaje": "Movimiento recuperado correctamente.", "datos": publico(fila)}

@@ -27,7 +27,9 @@ function renderTarjeta(props = {}) {
     </ul>,
   );
 
-  return screen.getByRole("button", { name: /Abrir bolsillo NU/ });
+  return screen.getByRole("button", {
+    name: new RegExp(`Abrir bolsillo ${props.bolsillo?.nombre || BOLSILLO.nombre}`),
+  });
 }
 
 describe("BolsilloCard", () => {
@@ -64,5 +66,45 @@ describe("BolsilloCard", () => {
     expect(
       within(tarjeta).getByText("50% completado · Faltan $ 250.000"),
     ).toBeInTheDocument();
+  });
+
+  it("muestra dinámicamente saldo pendiente, abonado y avance para COBRO", () => {
+    const tarjeta = renderTarjeta({
+      bolsillo: {
+        idBolsillo: 8,
+        nombre: "Préstamo Laura",
+        tipo: "COBRO",
+        montoOriginal: 200000,
+        saldoPendiente: 150000,
+      },
+      resumen: { cantidad: 1, ingresos: 50000 },
+    });
+
+    expect(within(tarjeta).getByText("Saldo pendiente")).toBeInTheDocument();
+    expect(within(tarjeta).getByText("$ 150.000")).toBeInTheDocument();
+    expect(within(tarjeta).getByText("Monto original")).toBeInTheDocument();
+    expect(within(tarjeta).getByText("$ 200.000")).toBeInTheDocument();
+    expect(within(tarjeta).getByText("Abonado")).toBeInTheDocument();
+    expect(within(tarjeta).getByText("$ 50.000")).toBeInTheDocument();
+    expect(within(tarjeta).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "25");
+    expect(within(tarjeta).getByText("25% cobrado · Restan $ 150.000")).toBeInTheDocument();
+  });
+
+  it("muestra una DEUDA pagada al llegar el saldo pendiente a cero", () => {
+    const tarjeta = renderTarjeta({
+      bolsillo: {
+        idBolsillo: 9,
+        nombre: "Deuda proveedor",
+        tipo: "DEUDA",
+        montoOriginal: 200000,
+        saldoPendiente: 0,
+      },
+      resumen: { cantidad: 4, gastos: 200000 },
+    });
+
+    expect(within(tarjeta).getByText("Saldo pendiente")).toBeInTheDocument();
+    expect(within(tarjeta).getByText("$ 0")).toBeInTheDocument();
+    expect(within(tarjeta).getByText("Pagado")).toBeInTheDocument();
+    expect(within(tarjeta).getByText("Deuda pagada · 100%")).toBeInTheDocument();
   });
 });

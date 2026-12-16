@@ -5,7 +5,7 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-TipoMovimiento = Literal["ingreso", "gasto", "bolsillo"]
+TipoMovimiento = Literal["ingreso", "gasto", "ahorro"]
 AmbitoMovimiento = Literal["personal", "negocio"]
 
 
@@ -31,7 +31,7 @@ class MovimientoCrear(EsquemaEstricto):
         examples=[150000],
     )
     tipo: TipoMovimiento = Field(
-        description="Tipo de movimiento: ingreso, gasto o bolsillo.",
+        description="Tipo de movimiento: ingreso, gasto o ahorro interno.",
         examples=["gasto"],
     )
     ambito: AmbitoMovimiento = Field(
@@ -43,6 +43,11 @@ class MovimientoCrear(EsquemaEstricto):
         max_length=255,
         description="Concepto corto del movimiento.",
         examples=["Compra de insumos"],
+    )
+    id_bolsillo: int | None = Field(
+        default=None,
+        gt=0,
+        description="Bolsillo COBRO asociado a un ingreso o DEUDA asociada a un gasto.",
     )
     medio_pago: str | None = Field(
         default=None,
@@ -120,7 +125,7 @@ class MovimientoCrear(EsquemaEstricto):
     @classmethod
     def normalizar_tipo(cls, valor: object) -> str:
         if not isinstance(valor, str):
-            raise ValueError("El tipo debe ser ingreso, gasto o bolsillo.")
+            raise ValueError("El tipo debe ser ingreso, gasto o ahorro.")
         return valor.strip().lower()
 
     @field_validator("ambito", mode="before")

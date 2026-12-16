@@ -17,6 +17,7 @@ import {
   recuperarMovimiento as recuperarMovimientoService,
 } from "../services/movimientosService";
 import { obtenerTarjetasPorUsuario } from "../tarjetas/services/tarjetasService";
+import { crearContacto as crearContactoService, obtenerContactosPorUsuario } from "../../contactos/services/contactosService";
 import {
   actualizarTercero as actualizarTerceroService,
   crearTercero,
@@ -57,6 +58,7 @@ export default function useContabilidad() {
   const [bolsillos, setBolsillos] = useState([]);
   const [tarjetas, setTarjetas] = useState([]);
   const [terceros, setTerceros] = useState([]);
+  const [contactos, setContactos] = useState([]);
   const [cargandoBolsillos, setCargandoBolsillos] = useState(true);
   const [errorBolsillos, setErrorBolsillos] = useState("");
   const [modalBolsillo, setModalBolsillo] = useState({
@@ -86,6 +88,20 @@ export default function useContabilidad() {
       ),
     ]);
     return terceroNormalizado;
+  };
+
+  const registrarContacto = async (datos) => {
+    const respuestaContacto = await crearContactoService(datos);
+    const contacto = respuestaContacto?.datos || respuestaContacto?.data || respuestaContacto;
+    if (!contacto?.idContacto && !contacto?.id_contacto && !contacto?.id) {
+      throw new Error("No se pudo guardar el contacto.");
+    }
+    const normalizado = {
+      ...contacto,
+      idContacto: String(contacto.idContacto ?? contacto.id_contacto ?? contacto.id),
+    };
+    setContactos((actuales) => [normalizado, ...actuales]);
+    return normalizado;
   };
 
   const actualizarTercero = async (idTercero, datos) => {
@@ -144,6 +160,25 @@ export default function useContabilidad() {
     return () => {
       vigente = false;
     };
+  }, [usuario?.idUsuario, revisionMovimientos]);
+
+  useEffect(() => {
+    let vigente = true;
+    if (!usuario?.idUsuario) {
+      setContactos([]);
+      return () => { vigente = false; };
+    }
+    obtenerContactosPorUsuario(usuario.idUsuario)
+      .then((respuestaContactos) => {
+        if (!vigente) return;
+        const lista = listaDe(respuestaContactos);
+        setContactos(lista.map((contacto) => ({
+          ...contacto,
+          idContacto: String(contacto?.idContacto ?? contacto?.id_contacto ?? ""),
+        })));
+      })
+      .catch(() => { if (vigente) setContactos([]); });
+    return () => { vigente = false; };
   }, [usuario?.idUsuario]);
 
   useEffect(() => {
@@ -198,7 +233,9 @@ export default function useContabilidad() {
     setCargandoMovimientos(true);
     // «Gastos» incluye las transferencias (mismo criterio que el bolsillo Gastos):
     // se trae la lista completa y se filtra en cliente para no tocar otros consumidores del API.
-    const filtroServidor = filtroMovimiento === "GASTO" ? "TODOS" : filtroMovimiento;
+    const filtroServidor = ["GASTO", "BOLSILLO"].includes(filtroMovimiento)
+      ? "TODOS"
+      : filtroMovimiento;
     listarMovimientos(null, filtroServidor)
       .then((data) => {
         if (vigente) {
@@ -212,10 +249,19 @@ export default function useContabilidad() {
             ["GASTO", "TRANSFERENCIA"].includes(
               String(item?.tipo ?? "").trim().toUpperCase(),
             );
+          const perteneceABolsillo = (item) =>
+            item?.idBolsillo != null ||
+            item?.id_bolsillo != null ||
+            String(item?.tipo ?? "").trim().toUpperCase() === "BOLSILLO";
+          const porFechaDescendente = (a, b) =>
+            String(b?.fecha ?? "").localeCompare(String(a?.fecha ?? "")) ||
+            Number(b?.idMovimiento ?? b?.id ?? 0) - Number(a?.idMovimiento ?? a?.id ?? 0);
           setMovimientos(
             filtroMovimiento === "GASTO"
               ? confirmados.filter(gastosCompleto)
-              : confirmados,
+              : filtroMovimiento === "BOLSILLO"
+                ? confirmados.filter(perteneceABolsillo).sort(porFechaDescendente)
+                : confirmados,
           );
           setErrorMovimientos("");
         }
@@ -454,7 +500,9 @@ export default function useContabilidad() {
     bolsillos,
     tarjetas,
     terceros,
+    contactos,
     registrarTercero,
+    registrarContacto,
     actualizarTercero,
     eliminarTercero,
     cargandoBolsillos,

@@ -96,7 +96,7 @@ describe("ModalCrearMovimientoContable", () => {
       />,
     );
 
-    await user.click(screen.getByRole("radio", { name: "Bolsillo" }));
+    await user.click(screen.getByRole("radio", { name: "Ingreso" }));
     await user.click(screen.getByRole("radio", { name: "Negocio" }));
     await user.type(screen.getByLabelText(/Valor \(COP\)/i), "200000");
     await user.type(screen.getByLabelText(/Descripción/i), "Aporte reserva");
@@ -104,7 +104,8 @@ describe("ModalCrearMovimientoContable", () => {
     await user.click(screen.getByRole("button", { name: "Nequi" }));
     await user.selectOptions(screen.getByLabelText(/Categoría/i), "Servicios");
     await user.type(screen.getByLabelText(/Referencia/i), "CUFE-123");
-    await user.selectOptions(screen.getByLabelText(/Tercero/i), "c-1");
+    await user.type(screen.getByRole("combobox", { name: /Tercero/ }), "Cliente Beta");
+    await user.click(screen.getByRole("option", { name: /Cliente Beta/ }));
     await user.type(screen.getByLabelText(/Tarifa IVA/i), "19");
     await user.type(screen.getByLabelText(/Retención/i), "10000");
     await user.type(
@@ -118,7 +119,7 @@ describe("ModalCrearMovimientoContable", () => {
     expect(alGuardar).toHaveBeenCalledWith(
       expect.objectContaining({
         valor: 200000,
-        tipo: "bolsillo",
+        tipo: "ingreso",
         ambito: "negocio",
         descripcion: "Aporte reserva",
         medio_pago: "Nequi",
@@ -131,5 +132,96 @@ describe("ModalCrearMovimientoContable", () => {
         nota: "Reserva mensual",
       }),
     );
+  });
+
+  it("asocia un COBRO a ingreso y no ofrece bolsillos DEUDA o AHORRO", async () => {
+    const user = userEvent.setup();
+    const alGuardar = vi.fn().mockResolvedValue(undefined);
+    render(
+      <ModalCrearMovimientoContable
+        abierto
+        modo="crear"
+        bolsillos={[
+          { idBolsillo: 1, nombre: "Cobro amigo", tipo: "COBRO" },
+          { idBolsillo: 2, nombre: "Deuda amigo", tipo: "DEUDA" },
+          { idBolsillo: 3, nombre: "Viaje", tipo: "AHORRO" },
+        ]}
+        alCerrar={vi.fn()}
+        alGuardar={alGuardar}
+      />,
+    );
+    expect(screen.queryByRole("radio", { name: "Bolsillo" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: "Ingreso" }));
+    const busqueda = screen.getByRole("combobox", { name: "Bolsillo asociado" });
+    await user.type(busqueda, "cobro");
+    const opcionesIngreso = screen.getByLabelText("Resultados de bolsillos");
+    expect(opcionesIngreso.querySelectorAll("option")).toHaveLength(2);
+    expect(opcionesIngreso).toHaveTextContent("Cobro amigo");
+    expect(opcionesIngreso).not.toHaveTextContent("Deuda amigo");
+    expect(opcionesIngreso).not.toHaveTextContent("Viaje");
+    await user.selectOptions(opcionesIngreso, "1");
+    await user.click(screen.getByRole("radio", { name: "Personal" }));
+    await user.type(screen.getByLabelText(/Valor \(COP\)/i), "50000");
+    await user.type(screen.getByLabelText(/Descripción/i), "Aporte al viaje");
+    await user.click(screen.getByRole("button", { name: "Guardar movimiento" }));
+    expect(alGuardar).toHaveBeenCalledWith(expect.objectContaining({
+      tipo: "ingreso",
+      id_bolsillo: 1,
+    }));
+  });
+
+  it("asocia una DEUDA a gasto y excluye bolsillos COBRO y AHORRO", async () => {
+    const user = userEvent.setup();
+    const alGuardar = vi.fn().mockResolvedValue(undefined);
+    render(
+      <ModalCrearMovimientoContable
+        abierto
+        bolsillos={[
+          { idBolsillo: "b-1", nombre: "Cobro", tipo: "COBRO" },
+          { idBolsillo: "b-2", nombre: "Deuda", tipo: "DEUDA" },
+          { idBolsillo: "b-3", nombre: "Ahorro", tipo: "AHORRO" },
+        ]}
+        alCerrar={vi.fn()}
+        alGuardar={alGuardar}
+      />,
+    );
+    await user.click(screen.getByRole("radio", { name: "Gasto" }));
+    const opciones = screen.getByLabelText("Resultados de bolsillos");
+    expect(opciones).toHaveTextContent("Deuda");
+    expect(opciones).not.toHaveTextContent("Cobro");
+    expect(opciones).not.toHaveTextContent("Ahorro");
+  });
+
+  it("permite registrar AHORRO solo en un bolsillo AHORRO", async () => {
+    const user = userEvent.setup();
+    const alGuardar = vi.fn().mockResolvedValue(undefined);
+    render(
+      <ModalCrearMovimientoContable
+        abierto
+        modo="crear"
+        bolsillos={[
+          { idBolsillo: 1, nombre: "Ahorro viaje", tipo: "AHORRO" },
+          { idBolsillo: 2, nombre: "Cobro Laura", tipo: "COBRO" },
+          { idBolsillo: 3, nombre: "Deuda proveedor", tipo: "DEUDA" },
+        ]}
+        alCerrar={vi.fn()}
+        alGuardar={alGuardar}
+      />,
+    );
+    await user.click(screen.getByRole("radio", { name: "Ahorro" }));
+    const opciones = screen.getByLabelText("Resultados de bolsillos");
+    expect(opciones).toHaveTextContent("Ahorro viaje");
+    expect(opciones).not.toHaveTextContent("Cobro Laura");
+    expect(opciones).not.toHaveTextContent("Deuda proveedor");
+    await user.selectOptions(opciones, "1");
+    await user.click(screen.getByRole("radio", { name: "Personal" }));
+    await user.type(screen.getByLabelText(/Valor \(COP\)/i), "50000");
+    await user.type(screen.getByLabelText(/Descripción/i), "Aporte al viaje");
+    await user.click(screen.getByRole("button", { name: "Guardar movimiento" }));
+    expect(alGuardar).toHaveBeenCalledWith(expect.objectContaining({
+      tipo: "ahorro",
+      id_bolsillo: 1,
+      valor: 50000,
+    }));
   });
 });

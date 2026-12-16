@@ -285,9 +285,11 @@ async function leerRespuesta(respuesta, url, metodo) {
   const datos = await obtenerJson(respuesta);
   const rutaContacto = /(^|\/)contacto(?:\/|$)/.test(rutaNormalizada);
   const detallesValidacion = Array.isArray(datos?.detail) ? datos.detail : [];
+  const camposFastApi = Array.isArray(datos?.datos?.campos) ? datos.datos.campos : [];
   const camposInvalidos = detallesValidacion
     .map((detalle) => Array.isArray(detalle?.loc) ? detalle.loc.at(-1) : "")
-    .filter(Boolean);
+    .filter(Boolean)
+    .concat(camposFastApi.map((detalle) => detalle?.campo).filter(Boolean));
   let mensajeValidacion = "";
   if (respuesta.status === 422) {
     if (rutaContacto && camposInvalidos.includes("telefono")) {
@@ -296,6 +298,10 @@ async function leerRespuesta(respuesta, url, metodo) {
       mensajeValidacion = "Revisa los correos electrónicos y corrige las direcciones que no tengan un formato válido.";
     } else if (rutaContacto && camposInvalidos.includes("nombre")) {
       mensajeValidacion = "Escribe un nombre válido para el contacto.";
+    } else if (rutaContacto && camposFastApi.length > 0) {
+      mensajeValidacion = camposFastApi
+        .map(({ campo, mensaje }) => `${campo || "Contacto"}: ${String(mensaje || "dato inválido").replace(/^Value error,\s*/i, "")}`)
+        .join(" ");
     } else if (rutaContacto) {
       mensajeValidacion = "No se pudieron guardar los datos del contacto. Revisa la información e inténtalo de nuevo.";
     } else {

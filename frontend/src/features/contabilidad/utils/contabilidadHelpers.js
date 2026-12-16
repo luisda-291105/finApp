@@ -34,7 +34,6 @@ const ETIQUETAS_TIPO = {
   INGRESO: "Ingresos",
   GASTO: "Gastos",
   BOLSILLO: "Bolsillos",
-  AHORRO: "Ahorros",
 };
 
 export function etiquetaTipo(tipo) {
@@ -47,14 +46,7 @@ export function etiquetaTipo(tipo) {
 export function crearFiltrosMovimiento(bolsillos = []) {
   return [
     { valor: "TODOS", etiqueta: "Todos" },
-    ...Array.from(
-      new Set([
-        ...TIPOS_BASE,
-        ...bolsillos
-          .map((bolsillo) => String(bolsillo.tipo || "").trim().toUpperCase())
-          .filter(Boolean),
-      ]),
-    ).map((tipo) => ({ valor: tipo, etiqueta: etiquetaTipo(tipo) })),
+    ...TIPOS_BASE.map((tipo) => ({ valor: tipo, etiqueta: etiquetaTipo(tipo) })),
   ];
 }
 

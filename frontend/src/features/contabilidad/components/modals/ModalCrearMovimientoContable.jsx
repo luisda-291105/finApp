@@ -1,7 +1,7 @@
 /**
  * @uso        Modal para registrar o editar un movimiento contable manualmente
  * @funciones  ModalCrearMovimientoContable({ abierto, modo, movimiento, bolsillos, tarjetas, terceros, triggerRef, alCerrar, alGuardar })
- * @datos      Fecha, valor sin signo, tipo (ingreso/gasto/bolsillo), ámbito (personal/negocio), descripción y campos opcionales
+ * @datos      Fecha, valor sin signo, tipo (ingreso/gasto/ahorro), ámbito, descripción y campos opcionales
  * @eventos    Submit del formulario y cierre por Escape, botón, clic exterior o deslizar
  * @estados    valores, respuesta, ocupado, categoriaPersonalizada
  * @usadoPor   ContabilidadPage, TarjetasPage
@@ -19,11 +19,12 @@ import { useCierreConEsc } from "../../../../hooks/useCierreConEsc";
 import { useDeslizarParaCerrar } from "../../../../hooks/useDeslizarParaCerrar";
 import { useRetornoDeFoco } from "../../../../hooks/useRetornoDeFoco";
 import useCatalogoMediosPago from "../../hooks/useCatalogoMediosPago";
+import { formatoMoneda } from "../../utils/contabilidadHelpers";
 
 const TIPOS_MOVIMIENTO = [
   { valor: "ingreso", etiqueta: "Ingreso" },
   { valor: "gasto", etiqueta: "Gasto" },
-  { valor: "bolsillo", etiqueta: "Bolsillo" },
+  { valor: "ahorro", etiqueta: "Ahorro" },
 ];
 
 const AMBITOS_MOVIMIENTO = [
@@ -87,10 +88,9 @@ function parsearEnteroSinSigno(valor) {
 
 function normalizarTipoInicial(tipo) {
   const limpio = String(tipo ?? "").trim().toLowerCase();
-  if (limpio === "ingreso" || limpio === "gasto" || limpio === "bolsillo") {
+  if (["ingreso", "gasto", "ahorro"].includes(limpio)) {
     return limpio;
   }
-  if (limpio === "ahorro") return "bolsillo";
   if (limpio === "transferencia") return "gasto";
   return "";
 }
@@ -109,6 +109,7 @@ function valoresIniciales() {
     ambito: "",
     descripcion: "",
     medio_pago: "",
+    id_bolsillo: "",
     categoria: "",
     referencia: "",
     tercero_id: "",
@@ -138,6 +139,7 @@ function valoresDesdeMovimiento(movimiento) {
     ambito: normalizarAmbitoInicial(movimiento?.ambito),
     descripcion: movimiento?.descripcion ?? movimiento?.concepto ?? "",
     medio_pago: movimiento?.medio_pago ?? movimiento?.origenNombre ?? "",
+    id_bolsillo: movimiento?.id_bolsillo ?? movimiento?.idBolsillo ?? "",
     categoria: movimiento?.categoria ?? "",
     referencia: movimiento?.referencia ?? "",
     tercero_id: movimiento?.tercero_id ?? "",
@@ -165,6 +167,8 @@ export default function ModalCrearMovimientoContable({
   movimiento = null,
   valoresPredeterminados = null,
   bolsillos = [],
+  resumenesBolsillos = {},
+  balanceDisponible = null,
   tarjetas = [],
   terceros = [],
   contactos = [],
@@ -193,6 +197,7 @@ export default function ModalCrearMovimientoContable({
     direccion: "",
   });
   const [categoriaPersonalizada, setCategoriaPersonalizada] = useState(false);
+  const [busquedaBolsillo, setBusquedaBolsillo] = useState("");
   const [categoriasPersonalizadas, setCategoriasPersonalizadas] = useState(
     leerCategoriasPersonalizadas,
   );
@@ -212,6 +217,7 @@ export default function ModalCrearMovimientoContable({
         !categoriasPersonalizadas.includes(categoriaActual),
     );
     setRespuesta(null);
+    setBusquedaBolsillo("");
     setOcupado(false);
     setBusquedaTercero("");
     setListaTercerosAbierta(false);
@@ -232,6 +238,33 @@ export default function ModalCrearMovimientoContable({
   useRetornoDeFoco({ activo: abierto, triggerRef });
 
   const tercerosFuente = terceros.length ? terceros : contactos;
+  const bolsillosCompatibles = useMemo(() => {
+    const tipoCompatible = {
+      ingreso: "COBRO",
+      gasto: "DEUDA",
+      ahorro: "AHORRO",
+    }[valores.tipo];
+    if (!tipoCompatible) return [];
+    return bolsillos.filter((bolsillo) => {
+      if (String(bolsillo?.tipo || "").toUpperCase() !== tipoCompatible) return false;
+      const tipo = tipoCompatible;
+      if (tipo === "AHORRO") {
+        const meta = Number(bolsillo?.montoObjetivo ?? bolsillo?.meta) || 0;
+        const resumen = resumenesBolsillos[bolsillo.idBolsillo] || {};
+        const ahorrado = Number(resumen.ahorros) || 0;
+        return !(meta > 0 && ahorrado >= meta);
+      }
+      const original = Number(bolsillo?.montoOriginal ?? bolsillo?.monto_original) || 0;
+      const pendiente = Number(bolsillo?.saldoPendiente ?? bolsillo?.saldo_pendiente);
+      return !(original > 0 && Number.isFinite(pendiente) && pendiente <= 0);
+    });
+  }, [bolsillos, valores.tipo, resumenesBolsillos]);
+  const bolsillosFiltrados = useMemo(() => {
+    const termino = busquedaBolsillo.trim().toLocaleLowerCase("es");
+    return bolsillosCompatibles.filter((bolsillo) =>
+      String(bolsillo?.nombre || "").toLocaleLowerCase("es").includes(termino),
+    );
+  }, [bolsillosCompatibles, busquedaBolsillo]);
   const tercerosOrdenados = useMemo(
     () =>
       [...tercerosFuente]
@@ -422,13 +455,38 @@ export default function ModalCrearMovimientoContable({
       return;
     }
 
-    if (!["ingreso", "gasto", "bolsillo"].includes(tipo)) {
+    if (!["ingreso", "gasto", "ahorro"].includes(tipo)) {
       setRespuesta({
         tipo: "error",
         campo: "tipo",
-        mensaje: "Selecciona el tipo de movimiento (ingreso, gasto o bolsillo).",
+        mensaje: "Selecciona ingreso, gasto o ahorro.",
       });
       document.getElementById("nuevo-movimiento-tipo-ingreso")?.focus();
+      return;
+    }
+
+    if (tipo === "ahorro" && !valores.id_bolsillo) {
+      setRespuesta({
+        tipo: "error",
+        campo: "id_bolsillo",
+        mensaje: "Selecciona un bolsillo AHORRO para registrar el aporte.",
+      });
+      document.getElementById("nuevo-movimiento-bolsillo")?.focus();
+      return;
+    }
+
+    if (
+      tipo === "ahorro" &&
+      balanceDisponible != null &&
+      Number.isFinite(Number(balanceDisponible)) &&
+      valor > Math.max(0, Number(balanceDisponible))
+    ) {
+      setRespuesta({
+        tipo: "error",
+        campo: "valor",
+        mensaje: `El ahorro no puede superar el balance disponible de ${formatoMoneda.format(Math.max(0, Number(balanceDisponible)))}.`,
+      });
+      document.getElementById("nuevo-movimiento-valor")?.focus();
       return;
     }
 
@@ -512,6 +570,7 @@ export default function ModalCrearMovimientoContable({
         ambito,
         descripcion,
         medio_pago: String(valores.medio_pago ?? "").trim() || null,
+        ...(valores.id_bolsillo ? { id_bolsillo: Number(valores.id_bolsillo) } : {}),
         categoria: categoria || null,
         referencia: String(valores.referencia ?? "").trim() || null,
         tercero_id: String(valores.tercero_id ?? "").trim() || null,
@@ -573,7 +632,7 @@ export default function ModalCrearMovimientoContable({
                 {modo === "editar" ? "Editar movimiento" : "Nuevo movimiento"}
               </h2>
               <p className="mt-1 text-sm text-slate-text">
-                Registra manualmente ingresos, gastos o movimientos de bolsillo.
+                Registra ingresos o gastos y asocia un COBRO o una DEUDA cuando corresponda.
               </p>
             </div>
             <BotonCerrar
@@ -616,6 +675,11 @@ export default function ModalCrearMovimientoContable({
                   }
                   className="mt-1 min-h-11 w-full rounded-xl border border-border-line bg-white px-3 tabular-nums placeholder:text-slate-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
                 />
+                {valores.tipo === "ahorro" && balanceDisponible != null && Number.isFinite(Number(balanceDisponible)) && (
+                  <span className="mt-1 block text-xs text-slate-text">
+                    Balance libre: {formatoMoneda.format(Math.max(0, Number(balanceDisponible)))}
+                  </span>
+                )}
               </label>
             </div>
 
@@ -637,7 +701,21 @@ export default function ModalCrearMovimientoContable({
                         role="radio"
                         aria-checked={activo}
                         data-selected={activo ? "true" : "false"}
-                        onClick={() => cambiar("tipo", opcion.valor)}
+                        onClick={() => {
+                          cambiar("tipo", opcion.valor);
+                          setBusquedaBolsillo("");
+                          const bolsilloActual = bolsillos.find(
+                            (item) => String(item.idBolsillo) === String(valores.id_bolsillo),
+                          );
+                          const tipoEsperado = {
+                            ingreso: "COBRO",
+                            gasto: "DEUDA",
+                            ahorro: "AHORRO",
+                          }[opcion.valor];
+                          if (bolsilloActual && String(bolsilloActual.tipo).toUpperCase() !== tipoEsperado) {
+                            cambiar("id_bolsillo", "");
+                          }
+                        }}
                         className={`chip-accion inline-flex min-h-9 items-center justify-center gap-1 rounded-lg border px-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary ${
                           activo
                             ? "border-emerald-primary bg-emerald-primary text-white shadow-sm"
@@ -684,6 +762,48 @@ export default function ModalCrearMovimientoContable({
                 </div>
               </fieldset>
             </div>
+
+            {valores.tipo && (bolsillosCompatibles.length > 0 || valores.tipo === "ahorro") && (
+              <label className="block text-sm font-medium" htmlFor="nuevo-movimiento-bolsillo">
+                {valores.tipo === "ahorro" ? "Bolsillo AHORRO" : "Bolsillo asociado (opcional)"}
+                <input
+                  id="nuevo-movimiento-bolsillo"
+                  type="search"
+                  role="combobox"
+                  aria-label="Bolsillo asociado"
+                  aria-autocomplete="list"
+                  aria-controls="nuevo-movimiento-bolsillo-opciones"
+                  autoComplete="off"
+                  placeholder={{
+                    ingreso: "Busca un bolsillo COBRO",
+                    gasto: "Busca un bolsillo DEUDA",
+                    ahorro: "Busca un bolsillo AHORRO",
+                  }[valores.tipo]}
+                  value={busquedaBolsillo || bolsillos.find((item) => String(item.idBolsillo) === String(valores.id_bolsillo))?.nombre || ""}
+                  onChange={(evento) => {
+                    setBusquedaBolsillo(evento.target.value);
+                    cambiar("id_bolsillo", "");
+                  }}
+                  className="mt-1 min-h-11 w-full rounded-xl border border-border-line bg-white px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+                />
+                <select
+                  id="nuevo-movimiento-bolsillo-opciones"
+                  aria-label="Resultados de bolsillos"
+                  size={Math.min(Math.max(bolsillosFiltrados.length, 1), 10)}
+                  value={valores.id_bolsillo}
+                  onChange={(evento) => {
+                    cambiar("id_bolsillo", evento.target.value);
+                    setBusquedaBolsillo("");
+                  }}
+                  className="mt-2 w-full rounded-xl border border-border-line bg-white px-3 py-2 text-sm"
+                >
+                  <option value="" disabled>{bolsillosFiltrados.length ? "Selecciona un bolsillo" : "No hay bolsillos AHORRO disponibles"}</option>
+                  {bolsillosFiltrados.map((bolsillo) => (
+                    <option key={bolsillo.idBolsillo} value={bolsillo.idBolsillo}>{bolsillo.nombre}</option>
+                  ))}
+                </select>
+              </label>
+            )}
 
             <label
               className="block text-sm font-medium"

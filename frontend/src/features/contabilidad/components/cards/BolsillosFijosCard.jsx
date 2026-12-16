@@ -39,7 +39,14 @@ export default function BolsillosFijosCard({
 }) {
   const ingresos = Number(resumenMensual?.ingresos) || 0;
   const gastos = Number(resumenMensual?.gastos) || 0;
-  const balance = ingresos - gastos;
+  const ahorros =
+    Number(
+      resumenMensual?.ahorros ??
+        resumenMensual?.ahorro ??
+        resumenMensual?.totalAhorros ??
+        resumenMensual?.ahorrado,
+    ) || 0;
+  const balance = ingresos - gastos - ahorros;
   const tonoBalance =
     balance === 0
       ? "text-white"
@@ -85,6 +92,9 @@ export default function BolsillosFijosCard({
                 >
                   {cargando ? "—" : formatoMoneda.format(total)}
                 </span>
+                <span className="invisible truncate text-[11px] font-medium sm:text-xs" aria-hidden="true">
+                  Ahorro: —
+                </span>
               </span>
             </button>
           );
@@ -106,6 +116,12 @@ export default function BolsillosFijosCard({
               data-testid="balance-mes"
             >
               {cargando ? "—" : formatoMoneda.format(Math.abs(balance))}
+            </span>
+            <span className="truncate text-[11px] font-medium text-slate-text sm:text-xs">
+              Ahorro:{" "}
+              <span className="font-semibold tabular-nums text-cat-income">
+                {cargando ? "—" : formatoMoneda.format(ahorros)}
+              </span>
             </span>
           </span>
         </button>

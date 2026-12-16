@@ -25,6 +25,27 @@ function normalizarTelefonoEntrada(texto) {
   return formatearTelefonoColombia(limpio);
 }
 
+function validarTelefono(texto) {
+  let digitos = String(texto ?? "").replace(/\D/g, "");
+  if (digitos.startsWith("00")) digitos = digitos.slice(2);
+  const internacional = String(texto ?? "").trim().startsWith("+") || String(texto ?? "").trim().startsWith("00");
+  const tienePrefijoColombia = digitos.startsWith("57");
+  const nacional = tienePrefijoColombia ? digitos.slice(2) : digitos;
+
+  if (tienePrefijoColombia || (!internacional && nacional.length <= 10)) {
+    if (nacional.length !== 10) {
+      return "El celular colombiano debe tener exactamente 10 dígitos.";
+    }
+    if (nacional.startsWith("3") || /^60[1245678]\d{7}$/.test(nacional)) return null;
+    return "El celular colombiano debe empezar por 3 y tener 10 dígitos.";
+  }
+
+  if (nacional.length < 8 || nacional.length > 15) {
+    return "El teléfono debe tener entre 8 y 15 dígitos internacionales.";
+  }
+  return null;
+}
+
 export default function TelefonosInput({
   valor,
   alCambiar,
@@ -42,10 +63,12 @@ export default function TelefonosInput({
       parsear={separarTelefonosContacto}
       limpiarEntrada={limpiarTelefono}
       normalizarItem={normalizarTelefonoEntrada}
+      validarItem={validarTelefono}
       claveItem={normalizarTelefonoColombia}
       prepararEdicion={(telefono) => limpiarTelefono(telefono)}
       type="tel"
       inputMode="tel"
+      pattern="(?:\\+?57)?(?:3\\d{9}|60[1245678]\\d{7})|\\+\\d{8,15}"
       maxLength={255}
       placeholder="Ej. 300 123 4567 (Enter para agregar)"
       etiquetaCampo="teléfono"
