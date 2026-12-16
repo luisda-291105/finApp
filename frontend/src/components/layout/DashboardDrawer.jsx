@@ -82,7 +82,7 @@ export default function DashboardDrawer({
       ["/dashboard/correos", "Correos"],
       ["/dashboard/contabilidad", "Contabilidad"],
       ["/dashboard/negocio", "Negocio"],
-      ["/dashboard/tarjetas", "Tarjeta"],
+      ["/dashboard/tarjetas", "Instrumentos"],
       ["/dashboard/suscripciones", "Suscripciones"],
       ["/dashboard/almacenamiento", "Almacenamiento"],
       ["/dashboard/contrasenas", "Contraseñas"],

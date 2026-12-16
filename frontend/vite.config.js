@@ -28,6 +28,7 @@ export default defineConfig({
       "/catalogo": { target: FASTAPI, changeOrigin: true },
       "/tercero": { target: FASTAPI, changeOrigin: true },
       "/bolsillo": { target: FASTAPI, changeOrigin: true },
+      "/api/instruments": { target: FASTAPI, changeOrigin: true },
       "/api": { target: SPRING, changeOrigin: true },
       "/asistente": { target: SPRING, changeOrigin: true },
     },

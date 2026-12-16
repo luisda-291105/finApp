@@ -22,6 +22,7 @@ def inicializar_esquema() -> None:
         BACKEND_DIR / "scripts" / "movimientos_contables_01.sql",
         BACKEND_DIR / "scripts" / "contactos_boveda_01.sql",
         BACKEND_DIR / "scripts" / "bolsillos_01.sql",
+        BACKEND_DIR / "scripts" / "instruments_01.sql",
     )
     with engine.begin() as db:
         columnas_movimientos = {
